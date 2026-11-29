@@ -162,6 +162,22 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 								Optional:    true,
 								Validators:  []validator.List{eachOnceOf(glen.SlackOn)},
 							},
+							"post_to": schema.MapNestedAttribute{
+								Description: "Channels the agent may post to at any time with Glen's slack_post tool, as Glen's app, keyed by the name the agent calls each by: lowercase letters, digits, - and _, at most 40, and at most 20 channels. The agent picks among them and cannot post anywhere else. Glen's app must be in each channel. A reply in a post's thread is the session's next message.",
+								Optional:    true,
+								NestedObject: schema.NestedAttributeObject{
+									Attributes: map[string]schema.Attribute{
+										"channel": schema.StringAttribute{
+											Description: "The channel's id, such as C0123ABCD.",
+											Required:    true,
+										},
+										"about": schema.StringAttribute{
+											Description: "What the channel is for, which the agent reads to choose it, such as \"production incidents\". At most 300 characters.",
+											Required:    true,
+										},
+									},
+								},
+							},
 						},
 					},
 				},

@@ -36,8 +36,16 @@ type Notify struct {
 // and each session's ending On names, with its last message: finished,
 // failed. Glen leaves On out when empty.
 type SlackNotify struct {
-	Channel string   `json:"channel"`
-	On      []string `json:"on,omitempty"`
+	Channel string                 `json:"channel"`
+	On      []string               `json:"on,omitempty"`
+	PostTo  map[string]SlackPostTo `json:"post_to,omitempty"`
+}
+
+// SlackPostTo is a channel the agent may post to at any time with Glen's
+// slack_post tool, under the name it is listed by, and what it is for.
+type SlackPostTo struct {
+	Channel string `json:"channel"`
+	About   string `json:"about"`
 }
 
 // EmailNotify emails the org's members To, by their sign-in address, on
@@ -117,6 +125,9 @@ func (s AgentSpec) Normalized() AgentSpec {
 			sl := *s.Notify.Slack
 			if len(sl.On) == 0 {
 				sl.On = nil
+			}
+			if len(sl.PostTo) == 0 {
+				sl.PostTo = nil
 			}
 			n.Slack = &sl
 		}

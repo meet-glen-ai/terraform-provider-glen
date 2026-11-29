@@ -370,12 +370,29 @@ func glenAgentRules(s glen.AgentSpec) string {
 				return fmt.Sprintf("notify.slack.on names %s twice", on)
 			}
 		}
+		if len(s.Notify.Slack.PostTo) > 20 {
+			return "notify.slack.post_to lists more than 20 channels"
+		}
+		for name, p := range s.Notify.Slack.PostTo {
+			if !postToName.MatchString(name) {
+				return fmt.Sprintf("notify.slack.post_to name %q must be 1 to 40 lowercase letters, digits, - or _", name)
+			}
+			if !slackChannel.MatchString(p.Channel) {
+				return fmt.Sprintf("notify.slack.post_to.%s.channel %q must be a Slack channel's id", name, p.Channel)
+			}
+			if strings.TrimSpace(p.About) == "" || len([]rune(p.About)) > 300 {
+				return fmt.Sprintf("notify.slack.post_to.%s.about must say what the channel is for, in at most 300 characters", name)
+			}
+		}
 	}
 	return ""
 }
 
 // slackChannel is a Slack channel's id, as Glen checks it.
 var slackChannel = regexp.MustCompile(`^[CG][A-Z0-9]{8,}$`)
+
+// postToName is a name notify.slack.post_to lists a channel by, as Glen checks it.
+var postToName = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 
 // notifyMembers is spec with notify.email.to as the org's members name
 // them, or Glen's refusal: of someone who is not a member, or, from an

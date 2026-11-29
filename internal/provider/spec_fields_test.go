@@ -22,8 +22,10 @@ import (
 // with the `[]` taken out, or the path renamed names an attribute.
 var specFieldRenames = map[string]map[string]string{
 	"agent": {
-		"agent":                  "name",
-		"tools.mcp[].policies.*": "tools.mcp.policies",
+		"agent":                          "name",
+		"tools.mcp[].policies.*":         "tools.mcp.policies",
+		"notify.slack.post_to.*.channel": "notify.slack.post_to.channel",
+		"notify.slack.post_to.*.about":   "notify.slack.post_to.about",
 	},
 	"tool": {
 		"cli.hosts[].auth.basic":       "cli.hosts.user",

@@ -54,8 +54,14 @@ type notifyModel struct {
 }
 
 type slackNotifyModel struct {
+	Channel types.String                `tfsdk:"channel"`
+	On      []string                    `tfsdk:"on"`
+	PostTo  map[string]slackPostToModel `tfsdk:"post_to"`
+}
+
+type slackPostToModel struct {
 	Channel types.String `tfsdk:"channel"`
-	On      []string     `tfsdk:"on"`
+	About   types.String `tfsdk:"about"`
 }
 
 type emailNotifyModel struct {
@@ -103,6 +109,12 @@ func (m agentModel) spec() glen.AgentSpec {
 		}
 		if m.Notify.Slack != nil && !m.Notify.Slack.Channel.IsNull() {
 			n.Slack = &glen.SlackNotify{Channel: m.Notify.Slack.Channel.ValueString(), On: m.Notify.Slack.On}
+			for name, p := range m.Notify.Slack.PostTo {
+				if n.Slack.PostTo == nil {
+					n.Slack.PostTo = map[string]glen.SlackPostTo{}
+				}
+				n.Slack.PostTo[name] = glen.SlackPostTo{Channel: p.Channel.ValueString(), About: p.About.ValueString()}
+			}
 		}
 		s.Notify = &n
 	}
@@ -159,6 +171,12 @@ func canonicalModel(a glen.Agent) agentModel {
 		}
 		if n.Slack != nil {
 			m.Notify.Slack = &slackNotifyModel{Channel: types.StringValue(n.Slack.Channel), On: nonEmpty(n.Slack.On)}
+			for name, p := range n.Slack.PostTo {
+				if m.Notify.Slack.PostTo == nil {
+					m.Notify.Slack.PostTo = map[string]slackPostToModel{}
+				}
+				m.Notify.Slack.PostTo[name] = slackPostToModel{Channel: types.StringValue(p.Channel), About: types.StringValue(p.About)}
+			}
 		}
 	}
 	return m
