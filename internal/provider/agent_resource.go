@@ -131,7 +131,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				},
 			},
 			"notify": schema.SingleNestedBlock{
-				Description: "Who Glen tells when one of the agent's sessions finishes, fails or needs someone, and the Slack channel its asks and held calls are posted to. Unset, Glen emails no one of them and posts nothing.",
+				Description: "Who Glen tells when one of the agent's sessions finishes, fails or needs someone, and the Slack channel its asks, held calls and chosen endings are posted to. Unset, Glen emails no one of them and posts nothing.",
 				Blocks: map[string]schema.Block{
 					"email": schema.SingleNestedBlock{
 						Description: "Email to the org's members.",
@@ -155,6 +155,12 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 							"channel": schema.StringAttribute{
 								Description: "Required in a slack block. The channel's id, such as C0123ABCD (a private channel's starts with G), from the channel's details in Slack. Glen's app must be in the channel.",
 								Optional:    true,
+							},
+							"on": schema.ListAttribute{
+								Description: "The endings also posted to the channel, each at most once, with the session's last message and a link to it: finished (a session settled done, with no ask open) and failed (a session failed, not stopped by a budget). Unset or empty, only asks and held calls are posted.",
+								ElementType: types.StringType,
+								Optional:    true,
+								Validators:  []validator.List{eachOnceOf(glen.SlackOn)},
 							},
 						},
 					},

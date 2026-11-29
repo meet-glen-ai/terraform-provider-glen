@@ -55,6 +55,7 @@ type notifyModel struct {
 
 type slackNotifyModel struct {
 	Channel types.String `tfsdk:"channel"`
+	On      []string     `tfsdk:"on"`
 }
 
 type emailNotifyModel struct {
@@ -101,7 +102,7 @@ func (m agentModel) spec() glen.AgentSpec {
 			n.Email = &glen.EmailNotify{To: m.Notify.Email.To, On: m.Notify.Email.On}
 		}
 		if m.Notify.Slack != nil && !m.Notify.Slack.Channel.IsNull() {
-			n.Slack = &glen.SlackNotify{Channel: m.Notify.Slack.Channel.ValueString()}
+			n.Slack = &glen.SlackNotify{Channel: m.Notify.Slack.Channel.ValueString(), On: m.Notify.Slack.On}
 		}
 		s.Notify = &n
 	}
@@ -157,7 +158,7 @@ func canonicalModel(a glen.Agent) agentModel {
 			m.Notify.Email = &emailNotifyModel{To: orEmpty(n.Email.To), On: nonEmpty(n.Email.On)}
 		}
 		if n.Slack != nil {
-			m.Notify.Slack = &slackNotifyModel{Channel: types.StringValue(n.Slack.Channel)}
+			m.Notify.Slack = &slackNotifyModel{Channel: types.StringValue(n.Slack.Channel), On: nonEmpty(n.Slack.On)}
 		}
 	}
 	return m

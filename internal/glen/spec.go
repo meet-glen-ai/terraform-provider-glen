@@ -32,9 +32,12 @@ type Notify struct {
 }
 
 // SlackNotify posts each of the agent's asks and held calls to Channel,
-// a Slack channel's id, in the workspace the org added Glen's Slack app to.
+// a Slack channel's id, in the workspace the org added Glen's Slack app to,
+// and each session's ending On names, with its last message: finished,
+// failed. Glen leaves On out when empty.
 type SlackNotify struct {
-	Channel string `json:"channel"`
+	Channel string   `json:"channel"`
+	On      []string `json:"on,omitempty"`
 }
 
 // EmailNotify emails the org's members To, by their sign-in address, on
@@ -46,6 +49,10 @@ type EmailNotify struct {
 
 // NotifyOn is every event an agent's notify may name.
 var NotifyOn = []string{"finished", "failed", "needs_you"}
+
+// SlackOn is every ending an agent's notify.slack.on may name: its asks
+// and held calls are posted whatever it says.
+var SlackOn = []string{"finished", "failed"}
 
 type Trigger struct {
 	Schedule *string `json:"schedule,omitempty"`
@@ -105,7 +112,14 @@ func (s AgentSpec) Normalized() AgentSpec {
 		s.Notify = nil
 	}
 	if s.Notify != nil {
-		n := Notify{Slack: s.Notify.Slack}
+		n := Notify{}
+		if s.Notify.Slack != nil {
+			sl := *s.Notify.Slack
+			if len(sl.On) == 0 {
+				sl.On = nil
+			}
+			n.Slack = &sl
+		}
 		if s.Notify.Email != nil {
 			e := *s.Notify.Email
 			e.To, e.On = orEmpty(e.To), orEmpty(e.On)

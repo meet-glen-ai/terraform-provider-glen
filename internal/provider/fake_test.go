@@ -361,6 +361,16 @@ func glenAgentRules(s glen.AgentSpec) string {
 	if s.Notify != nil && s.Notify.Slack != nil && !slackChannel.MatchString(s.Notify.Slack.Channel) {
 		return fmt.Sprintf("notify.slack.channel %q must be a Slack channel's id, such as C0123ABCD: C or G, then 8 or more capital letters or digits", s.Notify.Slack.Channel)
 	}
+	if s.Notify != nil && s.Notify.Slack != nil {
+		for i, on := range s.Notify.Slack.On {
+			if !slices.Contains(glen.SlackOn, on) {
+				return "notify.slack.on takes finished and failed: asks and held calls are posted to the channel whatever it says"
+			}
+			if slices.Contains(s.Notify.Slack.On[:i], on) {
+				return fmt.Sprintf("notify.slack.on names %s twice", on)
+			}
+		}
+	}
 	return ""
 }
 

@@ -192,6 +192,7 @@ func TestAgentNotifySlack(t *testing.T) {
     }
     slack {
       channel = "G0123ABCD"
+      on      = ["finished", "failed"]
     }
   }
 `
@@ -215,7 +216,7 @@ func TestAgentNotifySlack(t *testing.T) {
 					Config: b.config(notifyConfig(both)),
 					Check: b.glenHas(pagerSpec(&glen.Notify{
 						Email: &glen.EmailNotify{To: []string{"ann@tf.example"}, On: []string{"needs_you"}},
-						Slack: &glen.SlackNotify{Channel: "G0123ABCD"},
+						Slack: &glen.SlackNotify{Channel: "G0123ABCD", On: []string{"finished", "failed"}},
 					}), 2),
 				},
 				{
@@ -225,6 +226,10 @@ func TestAgentNotifySlack(t *testing.T) {
 				{
 					Config:      b.config(notifyConfig("  notify {\n    slack {\n      channel = \"#security\"\n    }\n  }\n")),
 					ExpectError: regexp.MustCompile(`notify.slack.channel\s+"#security"\s+must\s+be\s+a\s+Slack\s+channel's\s+id`),
+				},
+				{
+					Config:      b.config(notifyConfig("  notify {\n    slack {\n      channel = \"C0123ABCD\"\n      on      = [\"needs_you\"]\n    }\n  }\n")),
+					ExpectError: regexp.MustCompile(`needs_you`),
 				},
 				{
 					Config:      b.config(notifyConfig("  notify {\n    slack {}\n  }\n")),
