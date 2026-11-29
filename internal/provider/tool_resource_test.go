@@ -409,7 +409,7 @@ func TestAgentUsesAToolMadeInTheSameApply(t *testing.T) {
 	})
 }
 
-func TestAgentUsesAToolAsUser(t *testing.T) {
+func TestAgentUsesAToolWithItsOwnAccount(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
 		needsSignIn(t, b)
@@ -420,11 +420,11 @@ resource "glen_agent" "triage" {
   model        = "claude-opus-5-5"
 
   tools {
-    mcp = [{ server = glen_tool.github.name, as = "user" }]
+    mcp = [{ server = glen_tool.github.name, as = "agent" }]
   }
 }
 `)
-		want := triageWithTools(glen.McpUse{Server: "github", As: "user"})
+		want := triageWithTools(glen.McpUse{Server: "github", As: "agent"})
 		b.test(t, resource.TestCase{
 			CheckDestroy: resource.ComposeTestCheckFunc(b.agentGone("alert-triage"), b.toolsGone("github")),
 			Steps: []resource.TestStep{
@@ -462,6 +462,30 @@ resource "glen_agent" "triage" {
 `),
 					PlanOnly:    true,
 					ExpectError: saying("tools.mcp uses github as service, but people sign in to github"),
+				},
+			},
+		})
+	})
+}
+
+func TestAgentUsingAToolAsUserFailsAtPlan(t *testing.T) {
+	t.Parallel()
+	eachBackend(t, func(t *testing.T, b backend) {
+		b.test(t, resource.TestCase{
+			Steps: []resource.TestStep{
+				{
+					Config: b.config(`
+resource "glen_agent" "triage" {
+  name         = "alert-triage"
+  instructions = "x"
+  model        = "claude-opus-5-5"
+  tools {
+    mcp = [{ server = "github", as = "user" }]
+  }
+}
+`),
+					PlanOnly:    true,
+					ExpectError: saying(`an agent always uses a tool with its own account, whoever sent the message: write as = "agent"`),
 				},
 			},
 		})

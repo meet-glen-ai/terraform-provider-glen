@@ -43,10 +43,12 @@ func (f *fakeGlen) agentRules(s glen.AgentSpec) string {
 		switch {
 		case t == nil || t.deleted:
 			return fmt.Sprintf("tools.mcp names %s, which is not a tool of this org; add it on the console's Tools page", m.Server)
+		case as == "user":
+			return fmt.Sprintf(`tools.mcp uses %s as user, but an agent always uses a tool with its own account, whoever sent the message; write {"server": "%s", "as": "agent"}, and an admin connects an account for the agent on %s's page in the console's Tools`, m.Server, m.Server, m.Server)
 		case as != "service" && t.spec.Connect == nil:
 			return fmt.Sprintf("tools.mcp uses %s as %s, which needs sign-in set on the org's MCP server %s; set it on the tool's page in the console's Tools", m.Server, as, m.Server)
 		case as == "service" && t.spec.Connect != nil:
-			return fmt.Sprintf(`tools.mcp uses %s as service, but people sign in to %s; use {"server": "%s", "as": "user"} or "agent"`, m.Server, m.Server, m.Server)
+			return fmt.Sprintf(`tools.mcp uses %s as service, but people sign in to %s; use {"server": "%s", "as": "agent"}`, m.Server, m.Server, m.Server)
 		}
 	}
 	return ""

@@ -95,8 +95,9 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 							Attributes: map[string]schema.Attribute{
 								"server": schema.StringAttribute{Description: "The tool's name.", Required: true},
 								"as": schema.StringAttribute{
-									Description: "Whose connection the tool's calls use: user, agent or service. Unset is service. A tool people sign in to takes user or agent.",
+									Description: "Whose account the tool's calls use: agent (the agent's own, which an admin connects on the tool's page in the console, and which every run uses, whoever or whatever started it) or service (the tool's own credential, or none). Unset is service. A tool people sign in to takes agent.",
 									Optional:    true,
+									Validators:  []validator.String{actsAs{}},
 								},
 								"policies": schema.MapAttribute{
 									Description: "The tool's functions this agent holds back, by function name: approve (a call waits for a person's approval in its session) or never (Glen refuses it). " +
@@ -335,6 +336,29 @@ func (v valuesOneOfValidator) ValidateMap(_ context.Context, req validator.MapRe
 			resp.Diagnostics.AddAttributeError(req.Path.AtMapKey(k), "Invalid value",
 				fmt.Sprintf("%s is %q, which is not one of %s: an agent makes a function stricter than the org's policy, never looser.", k, s.ValueString(), strings.Join(v.allowed, ", ")))
 		}
+	}
+}
+
+// actsAs checks a tool's as: agent or service. An agent always uses a
+// tool with its own account, so user, which Glen once took, is refused
+// with what to write instead.
+type actsAs struct{}
+
+func (actsAs) Description(context.Context) string { return "agent or service" }
+
+func (v actsAs) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (actsAs) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	switch v := req.ConfigValue.ValueString(); v {
+	case "agent", "service":
+	case "user":
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid value",
+			`as is "user", but an agent always uses a tool with its own account, whoever sent the message: write as = "agent", and an admin connects an account for the agent on the tool's page in the console.`)
+	default:
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid value", fmt.Sprintf("as is %q, which is not agent or service.", v))
 	}
 }
 
