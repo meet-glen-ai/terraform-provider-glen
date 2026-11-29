@@ -208,7 +208,7 @@ func startGlen(t *testing.T, bin, server, adminKey string) string {
 	if out, err := migrate.CombinedOutput(); err != nil {
 		t.Fatalf("glen migrate: %v\n%s", err, out)
 	}
-	// A free port can be taken by another process between freePort closing
+	// A free port can be taken by another process between freePorts closing
 	// it and glen binding it, as when several test runs share
 	// one machine. Glen then exits with "Address already in use", and is
 	// started again on other ports.
@@ -228,7 +228,8 @@ func startGlen(t *testing.T, bin, server, adminKey string) string {
 // serveGlen starts glen serve on two free ports and waits until it
 // answers. It reports taken when glen exited because a port was taken.
 func serveGlen(t *testing.T, bin string, env []string, adminKey string) (string, bool) {
-	admin, sandbox := freePort(t), freePort(t)
+	ports := freePorts(t, 2)
+	admin, sandbox := ports[0], ports[1]
 	var logs bytes.Buffer
 	cmd := exec.Command(bin, "serve")
 	cmd.Env = append(env,
@@ -281,13 +282,20 @@ func serveGlen(t *testing.T, bin string, env []string, adminKey string) (string,
 	}
 }
 
-func freePort(t *testing.T) int {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+// freePorts returns n distinct free ports. It holds every listener open
+// until it has them all: a port closed before the next is chosen can be
+// handed out again, and glen refuses equal admin and sandbox ports.
+func freePorts(t *testing.T, n int) []int {
+	ports := make([]int, 0, n)
+	for range n {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer l.Close()
+		ports = append(ports, l.Addr().(*net.TCPAddr).Port)
 	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port
+	return ports
 }
 
 func randomKey(t *testing.T) string {
