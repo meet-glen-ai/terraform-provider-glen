@@ -128,21 +128,26 @@ func (f *fakeGlen) deleteTool(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "no MCP server named "+name)
 		return
 	}
-	var users []string
+	// As Glen does, each agent that uses it is saved without it first.
+	users := []string{}
 	for agent, a := range f.agents {
-		if !a.deleted && slices.ContainsFunc(a.spec.Tools.MCP, func(m glen.McpUse) bool { return m.Server == name }) {
+		uses := func(m glen.McpUse) bool { return m.Server == name }
+		if !a.deleted && slices.ContainsFunc(a.spec.Tools.MCP, uses) {
+			a.spec.Tools.MCP = slices.DeleteFunc(a.spec.Tools.MCP, uses)
+			a.version++
 			users = append(users, agent)
 		}
 	}
-	if len(users) > 0 {
-		slices.Sort(users)
-		fail(w, http.StatusConflict, fmt.Sprintf("MCP server %s is used by %s; change or delete those agents first", name, strings.Join(users, ", ")))
-		return
-	}
+	slices.Sort(users)
 	t.version++
 	t.deleted = true
 	delete(f.credentials, name)
-	w.WriteHeader(http.StatusNoContent)
+	for key := range f.policies {
+		if key.server == name {
+			delete(f.policies, key)
+		}
+	}
+	answer(w, map[string]any{"agents_changed": users})
 }
 
 // lastFour is what Glen shows of a value: its last four characters, of

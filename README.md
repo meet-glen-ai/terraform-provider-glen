@@ -5,9 +5,10 @@ and turns every run into knowledge. This provider keeps your Glen org as
 code: each agent is a `glen_agent`, each knowledge base a
 `glen_knowledge_base`, each feed its agents start on a `glen_feed`, each
 of the org's tools a `glen_tool`, each of its
-people a `glen_member`, each of its own roles a `glen_role`, the org's
-model keys `glen_model_key`, and its
-auto refill `glen_auto_refill`.
+people a `glen_member`, each of its own roles a `glen_role`, each policy
+on a tool's function a `glen_tool_policy`, the org's model keys
+`glen_model_key`, its GitHub webhook secret `glen_github_webhook_secret`,
+and its auto refill `glen_auto_refill`.
 `terraform plan` shows what would change, and `terraform apply` changes
 it through Glen's admin API.
 
@@ -102,7 +103,7 @@ resource "glen_agent" "alert_triage" {
 | `model` | Required. |
 | `harness` | Optional. Unset, Glen picks it and the attribute holds Glen's choice: `claude-code` for a Claude model, and `codex` for an OpenAI model on a Glen that runs Codex. Set it only to pin one Glen would also pick. |
 | `trigger` | Repeated block. Each sets exactly one of `schedule` (five-field cron, UTC), `feed` (a feed's name, usually `glen_feed.<name>.name`, or one the deployment polls) and `webhook` (`<source>:<event>`, such as `github:pull_request`). Messages need no trigger: any member can message any agent with their own token. |
-| `tools` | Block. `mcp`: the tools the agent uses, a list of `{ server, as, policies }`, where `server` is a tool's name, usually `glen_tool.<name>.name`, `as` is `user`, `agent` or `service` (unset), and `policies` holds back the tool's functions for this agent, by function name: `approve` (a call waits for a person's approval in its session) or `never` (Glen refuses it). A function gets the stricter of the agent's policy and the org's, which admins set on the tool's page in the console, so an agent makes one stricter, never looser. Glen refuses a policy while a CLI tool of the same service that the agent has sends every request with its credential. See [Define a tool](#define-a-tool). |
+| `tools` | Block. `mcp`: the tools the agent uses, a list of `{ server, as, policies }`, where `server` is a tool's name, usually `glen_tool.<name>.name`, `as` is `user`, `agent` or `service` (unset), and `policies` holds back the tool's functions for this agent, by function name: `approve` (a call waits for a person's approval in its session) or `never` (Glen refuses it). A function gets the stricter of the agent's policy and the org's, which admins set with `glen_tool_policy` or on the tool's page in the console, so an agent makes one stricter, never looser. Glen refuses a policy while a CLI tool of the same service that the agent has sends every request with its credential. See [Define a tool](#define-a-tool). |
 | `sandbox` | Block. `image`: a container image for the sandbox. `egress`: the hosts the sandbox may connect to, besides Glen: a hostname such as `api.github.com`, or `*.` and a domain such as `*.githubusercontent.com`; unset, it reaches Glen only. `web_search`: the model provider's server-side web search, which runs at the provider, past the egress list; off when unset. |
 | `budget` | Block. `tokens_per_session`, `sessions_per_day` and `max_turns`. |
 | `notify` | Block. `email`, a block: `to`, required, the org members Glen emails, by their sign-in address, usually `glen_member.<name>.email`; and `on`, what it emails them on, each at most once: `finished` (a session settled done, with no ask open), `failed` (a session failed, not stopped by a budget) and `needs_you` (it asked, Glen held one of its calls, or a budget stopped it). Unset, Glen emails no one. Glen refuses an address that is not a member's. |
@@ -349,9 +350,11 @@ instead, such as with `terraform apply -replace`. Refresh, drift and
 
 At plan, Glen checks an agent's `tools.mcp` against the tools it already
 has, so one apply can create a tool and the agents that use it. At apply,
-Glen refuses an agent that names a tool it does not have. Glen refuses to
-delete a tool while any agent uses it; `terraform destroy` deletes the
-agents first, because they reference the tool.
+Glen refuses an agent that names a tool it does not have. Deleting a
+tool first saves each agent that uses it without it, as the console's
+delete does, and the apply warns naming those agents. `terraform destroy`
+deletes the agents of this config first when they reference the tool as
+`glen_tool.<name>.name`. A tool's policies go with it.
 
 ## Define a member
 
@@ -436,6 +439,58 @@ resource "glen_model_key" "anthropic" {
 Destroying it removes the org's key of that provider; a refresh that finds
 none set shows it as one to create. `terraform import
 glen_model_key.anthropic anthropic` brings in a key set in the console.
+
+## Set a tool policy
+
+What Glen does when any agent of the org calls one function of a tool:
+`auto` runs it, `approve` holds the call until a person allows it in its
+session, `never` refuses it. An agent's own `policies` can only make a
+function stricter. The provider's token must be an admin's.
+
+```hcl
+resource "glen_tool_policy" "close_ticket" {
+  tool     = glen_tool.tickets.name
+  function = "close_ticket"
+  policy   = "approve"
+}
+```
+
+| Attribute | Notes |
+|---|---|
+| `tool` | Required: the tool's name. Changing it replaces the policy. |
+| `function` | Required: the function's name, as the tool lists it. Changing it replaces the policy. |
+| `policy` | Required: `auto`, `approve` or `never`. Glen refuses `approve` or `never` while a CLI tool of the same service sends every request with its credential. |
+| `set_by` | Computed: who set the policy Glen holds, after the last apply or refresh. |
+
+A policy changed on the tool's page shows in the next plan. Destroying the
+resource puts the function back on its tool's default. `terraform import
+glen_tool_policy.close_ticket tickets/close_ticket` brings in a policy set
+in the console.
+
+## Set the GitHub webhook secret
+
+The secret GitHub signs the org's webhook deliveries with, the same one
+the GitHub webhook has. Agents with a `webhook` trigger start on those
+deliveries. An org has one, so declare at most one. The provider's token
+must be an admin's.
+
+```hcl
+resource "glen_github_webhook_secret" "org" {
+  secret_wo         = var.github_webhook_secret # an ephemeral variable
+  secret_wo_version = 1
+}
+```
+
+| Attribute | Notes |
+|---|---|
+| `secret_wo` | Required, write-only and sensitive: 16 to 256 printable characters with no spaces. Glen keeps it in the org's vault and never shows it. Terraform keeps it in neither plan nor state. |
+| `secret_wo_version` | Change it to write `secret_wo` again, such as to rotate the secret. |
+| `path` | Computed: the path on Glen's address that GitHub delivers to, for the webhook's Payload URL. |
+| `set_by` | Computed: who set the secret Glen holds, after the last apply or refresh. |
+
+Destroying it removes the secret, and Glen then refuses every delivery; a
+refresh that finds none set shows it as one to create. `terraform import
+glen_github_webhook_secret.org github` brings in one set in the console.
 
 ## Set auto refill
 

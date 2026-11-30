@@ -31,6 +31,10 @@ type fakeGlen struct {
 	modelKeys   map[string]string
 	// The org's auto refill, Glen's defaults until a PUT.
 	autoRefill glen.AutoRefill
+	// Each tool function's policy an admin set, and the GitHub webhook's
+	// secret, "" when none is set.
+	policies      map[policyKey]glen.ToolPolicy
+	webhookSecret string
 }
 
 type fakeKnowledgeBase struct {
@@ -46,7 +50,7 @@ type fakeAgent struct {
 }
 
 func startFake(t *testing.T, adminKey string) string {
-	f := &fakeGlen{adminKey: adminKey, agents: map[string]*fakeAgent{}, knowledge_bases: map[string]*fakeKnowledgeBase{}, tools: map[string]*fakeTool{}, feeds: map[string]*fakeFeed{}, members: map[string]*fakeMember{}, roles: map[string]*fakeRole{}, credentials: map[string]string{}, modelKeys: map[string]string{}, autoRefill: defaultAutoRefill}
+	f := &fakeGlen{adminKey: adminKey, agents: map[string]*fakeAgent{}, knowledge_bases: map[string]*fakeKnowledgeBase{}, tools: map[string]*fakeTool{}, feeds: map[string]*fakeFeed{}, members: map[string]*fakeMember{}, roles: map[string]*fakeRole{}, credentials: map[string]string{}, modelKeys: map[string]string{}, autoRefill: defaultAutoRefill, policies: map[policyKey]glen.ToolPolicy{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/validate/agent", f.validate)
 	mux.HandleFunc("GET /v1/agents/{name}", f.getAgent)
@@ -66,6 +70,7 @@ func startFake(t *testing.T, adminKey string) string {
 	mux.HandleFunc("PUT /v1/model-keys/{provider}", f.putModelKey)
 	mux.HandleFunc("DELETE /v1/model-keys/{provider}", f.deleteModelKey)
 	f.memberRoutes(mux)
+	f.policyRoutes(mux)
 	f.roleRoutes(mux)
 	f.feedRoutes(mux)
 	f.billingRoutes(mux)

@@ -98,8 +98,14 @@ func (c *Client) PutTool(ctx context.Context, spec ToolSpec) (Tool, error) {
 	return t, err
 }
 
-func (c *Client) DeleteTool(ctx context.Context, name string) error {
-	return c.do(ctx, http.MethodDelete, "/v1/mcp-servers/"+url.PathEscape(name), nil, nil)
+// DeleteTool deletes tool name. Glen first saves each agent that uses it
+// without it, and answers those agents' names.
+func (c *Client) DeleteTool(ctx context.Context, name string) ([]string, error) {
+	var answer struct {
+		AgentsChanged []string `json:"agents_changed"`
+	}
+	err := c.do(ctx, http.MethodDelete, "/v1/mcp-servers/"+url.PathEscape(name), nil, &answer)
+	return answer.AgentsChanged, err
 }
 
 // SetToolCredential makes value the credential of tool name, whose record

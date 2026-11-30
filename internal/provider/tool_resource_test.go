@@ -170,7 +170,7 @@ func TestToolDriftShowsInPlan(t *testing.T) {
 				},
 				{
 					PreConfig: func() {
-						if err := b.api.DeleteTool(context.Background(), "tickets"); err != nil {
+						if _, err := b.api.DeleteTool(context.Background(), "tickets"); err != nil {
 							t.Fatal(err)
 						}
 					},
@@ -515,7 +515,7 @@ resource "glen_agent" "lost" {
 	})
 }
 
-func TestToolDeleteWhileAnAgentUsesItShowsGlensMessage(t *testing.T) {
+func TestToolDeleteSavesTheAgentsThatUseItWithoutIt(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
 		b.test(t, resource.TestCase{
@@ -523,13 +523,24 @@ func TestToolDeleteWhileAnAgentUsesItShowsGlensMessage(t *testing.T) {
 			Steps: []resource.TestStep{
 				{Config: b.config(ticketsConfig("https://tickets.example/mcp"))},
 				{
+					// An agent outside this config uses the tool; destroying
+					// the tool saves that agent without it, as the console does.
 					PreConfig: func() {
 						if _, err := b.api.PutAgent(context.Background(), triageWithTools(glen.McpUse{Server: "tickets"})); err != nil {
 							t.Fatal(err)
 						}
 					},
-					Config:      b.config(""),
-					ExpectError: saying("MCP server tickets is used by alert-triage; change or delete those agents first"),
+					Config: b.config(""),
+					Check: resource.ComposeTestCheckFunc(b.toolsGone("tickets"), func(*terraform.State) error {
+						a, err := b.api.GetAgent(context.Background(), "alert-triage")
+						if err != nil {
+							return err
+						}
+						if len(a.Spec.Tools.MCP) != 0 {
+							return fmt.Errorf("alert-triage still uses %+v", a.Spec.Tools.MCP)
+						}
+						return nil
+					}),
 				},
 				{
 					PreConfig: func() {

@@ -604,8 +604,16 @@ func (r *toolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteTool(ctx, name.ValueString()); err != nil && !glen.IsNotFound(err) {
+	changed, err := r.client.DeleteTool(ctx, name.ValueString())
+	if err != nil && !glen.IsNotFound(err) {
 		resp.Diagnostics.AddError("Glen refused to delete tool "+name.ValueString(), glenMessage(err))
+		return
+	}
+	if len(changed) > 0 {
+		resp.Diagnostics.AddWarning(
+			"Glen saved agents without tool "+name.ValueString(),
+			"Deleting tool "+name.ValueString()+" took it out of "+strings.Join(changed, ", ")+", which used it. An agent of this config that names it as a plain string, rather than as glen_tool."+name.ValueString()+".name, now shows the change on its next plan.",
+		)
 	}
 }
 
