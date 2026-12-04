@@ -31,7 +31,7 @@ func TestAutoRefillIsSetChangedAndLeftOnDestroy(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		off := glen.AutoRefill{On: false, BelowCents: 1000, AmountCents: 5000, CapCents: 10000}
 		b.test(t, resource.TestCase{
-			// Destroying it changes nothing in Glen.
+			// Destroying it changes nothing in Tex.
 			CheckDestroy: b.glenHasAutoRefill(off),
 			Steps: []resource.TestStep{
 				{

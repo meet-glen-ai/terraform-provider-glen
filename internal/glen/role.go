@@ -39,7 +39,7 @@ func (c *Client) PutRole(ctx context.Context, name string, spec RoleSpec) (Role,
 	return r, err
 }
 
-// DeleteRole deletes the role. Glen refuses (409) while an agent names
+// DeleteRole deletes the role. Tex refuses (409) while an agent names
 // it in its allowed_message_senders.
 func (c *Client) DeleteRole(ctx context.Context, name string) error {
 	return c.do(ctx, http.MethodDelete, "/v1/roles/"+url.PathEscape(name), nil, nil)

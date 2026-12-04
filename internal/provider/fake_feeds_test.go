@@ -37,8 +37,8 @@ func (f *fakeGlen) getFeed(w http.ResponseWriter, r *http.Request) {
 	answer(w, glen.Feed{Version: fd.version, Spec: fd.spec})
 }
 
-// putFeed answers as Glen does: defaults for poll_secs and baseline, and
-// the problems Glen names in words.
+// putFeed answers as Tex does: defaults for poll_secs and baseline, and
+// the problems Tex names in words.
 func (f *fakeGlen) putFeed(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name     *string `json:"name"`

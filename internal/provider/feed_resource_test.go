@@ -19,7 +19,7 @@ import (
 const zeroWireAddr = "glen_feed.zero_wire"
 
 // zeroWireConfig leaves poll_secs and baseline out when extra is empty,
-// so Glen's defaults apply.
+// so Tex's defaults apply.
 func zeroWireConfig(extra string) string {
 	return fmt.Sprintf(`
 resource "glen_feed" "zero_wire" {
@@ -56,7 +56,7 @@ func (b backend) glenHasFeed(want glen.FeedSpec, version int64) resource.TestChe
 	}
 }
 
-// feedInUse checks Glen refuses to delete a feed a live agent starts on.
+// feedInUse checks Tex refuses to delete a feed a live agent starts on.
 func (b backend) feedInUse(name, agent string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		err := b.api.DeleteFeed(context.Background(), name)

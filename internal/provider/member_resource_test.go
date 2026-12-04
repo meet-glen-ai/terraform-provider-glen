@@ -102,7 +102,7 @@ func TestMemberTheLastAdminStays(t *testing.T) {
 					ExpectError: regexp.MustCompile(`last admin`),
 				},
 				{
-					// Left in Glen: destroying the last admin is refused too.
+					// Left in Tex: destroying the last admin is refused too.
 					Config: b.config(`
 removed {
   from = glen_member.ana
@@ -123,7 +123,7 @@ func TestMemberNewIsInvited(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		b.seedMember(t, "ana@tf.example", "admin")
 		if b.real {
-			// The test Glen has no WorkOS, so it invites nobody.
+			// The test Tex has no WorkOS, so it invites nobody.
 			b.test(t, resource.TestCase{Steps: []resource.TestStep{{
 				Config:      b.config(memberConfig("cy", "cy@tf.example", "member")),
 				ExpectError: regexp.MustCompile(`no WorkOS`),
@@ -147,7 +147,7 @@ func TestMemberConfigIsCheckedAtPlan(t *testing.T) {
 	t.Parallel()
 	b := newBackend(startFake(t, "key"), "key", false)
 	for _, c := range []struct{ config, want string }{
-		{memberConfig("x", "Ana@tf.example", "admin"), `Glen keeps emails lowercase`},
+		{memberConfig("x", "Ana@tf.example", "admin"), `Tex keeps emails lowercase`},
 		{memberConfig("x", "ana@tf.example", "owner"), `is not a role`},
 	} {
 		b.test(t, resource.TestCase{Steps: []resource.TestStep{{Config: b.config(c.config), ExpectError: regexp.MustCompile(c.want)}}})

@@ -70,7 +70,7 @@ type emailNotifyModel struct {
 }
 
 // spec is the agent JSON m says. A harness that is unset, or unknown
-// until Glen answers, is left out, and Glen picks it.
+// until Tex answers, is left out, and Tex picks it.
 func (m agentModel) spec() glen.AgentSpec {
 	s := glen.AgentSpec{
 		Agent:                 m.Name.ValueString(),
@@ -182,7 +182,7 @@ func canonicalModel(a glen.Agent) agentModel {
 	return m
 }
 
-// refreshed keeps m, as written, while Glen holds the spec it says.
+// refreshed keeps m, as written, while Tex holds the spec it says.
 func (m agentModel) refreshed(a glen.Agent) agentModel {
 	if m.spec().Equal(a.Spec) {
 		m.Version = types.Int64Value(a.Version)

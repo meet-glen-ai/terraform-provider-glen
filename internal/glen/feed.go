@@ -6,7 +6,7 @@ import (
 	"net/url"
 )
 
-// FeedSpec is a feed the org's agents start on: Glen polls URL every
+// FeedSpec is a feed the org's agents start on: Tex polls URL every
 // PollSecs and sends each new entry to the agents whose trigger names it.
 type FeedSpec struct {
 	Name     string `json:"name"`
@@ -33,7 +33,7 @@ func (c *Client) PutFeed(ctx context.Context, spec FeedSpec) (Feed, error) {
 	return f, err
 }
 
-// DeleteFeed deletes the feed. Glen refuses while a live agent's trigger
+// DeleteFeed deletes the feed. Tex refuses while a live agent's trigger
 // names it, naming those agents.
 func (c *Client) DeleteFeed(ctx context.Context, name string) error {
 	return c.do(ctx, http.MethodDelete, "/v1/feeds/"+url.PathEscape(name), nil, nil)

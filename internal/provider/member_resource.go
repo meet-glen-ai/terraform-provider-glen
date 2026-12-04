@@ -44,7 +44,7 @@ func (r *memberResource) Metadata(_ context.Context, req resource.MetadataReques
 
 func (r *memberResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A person of the Glen org the provider's token belongs to, with their role. A new one is invited by email through the org's WorkOS organization; destroying one ends the membership, with the person's console logins and API tokens, or revokes the invitation. Glen refuses to demote or remove the org's last admin.",
+		Description: "A person of the Tex org the provider's token belongs to, with their role. A new one is invited by email through the org's WorkOS organization; destroying one ends the membership, with the person's console logins and API tokens, or revokes the invitation. Tex refuses to demote or remove the org's last admin.",
 		Attributes: map[string]schema.Attribute{
 			"email": schema.StringAttribute{
 				Description:   "The person's email, lowercase. Changing it replaces the member.",
@@ -74,7 +74,7 @@ func (r *memberResource) ValidateConfig(ctx context.Context, req resource.Valida
 		return
 	}
 	if e := m.Email; !e.IsUnknown() && !e.IsNull() && e.ValueString() != strings.ToLower(e.ValueString()) {
-		resp.Diagnostics.AddAttributeError(path.Root("email"), "Email is not lowercase", fmt.Sprintf("Glen keeps emails lowercase; write %q.", strings.ToLower(e.ValueString())))
+		resp.Diagnostics.AddAttributeError(path.Root("email"), "Email is not lowercase", fmt.Sprintf("Tex keeps emails lowercase; write %q.", strings.ToLower(e.ValueString())))
 	}
 	if role := m.Role; !role.IsUnknown() && !role.IsNull() && role.ValueString() != "admin" && role.ValueString() != "member" {
 		resp.Diagnostics.AddAttributeError(path.Root("role"), "Unknown role", fmt.Sprintf("%q is not a role; a role is admin or member.", role.ValueString()))

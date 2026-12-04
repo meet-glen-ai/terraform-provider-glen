@@ -94,14 +94,14 @@ func database(t *testing.T, server string) (owner, app string) {
 }
 
 // fakeVault is a Secrets Manager on loopback that answers the calls
-// Glen's vault makes, from names to values in memory, so a glen serve
+// Tex's vault makes, from names to values in memory, so a glen serve
 // keeps the org's secrets without reaching AWS.
 type fakeVault struct {
 	mu      sync.Mutex
 	secrets map[string]string
 }
 
-// vaults maps each real Glen's URL to its fake vault.
+// vaults maps each real Tex's URL to its fake vault.
 var vaults sync.Map
 
 func startVault(t *testing.T) (*fakeVault, string) {
@@ -161,7 +161,7 @@ func (v *fakeVault) holding(suffix string) map[string]string {
 	return out
 }
 
-// startUpstream is a model API that takes every key, for Glen's check of
+// startUpstream is a model API that takes every key, for Tex's check of
 // one an admin sets.
 func startUpstream(t *testing.T) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -210,7 +210,7 @@ func startGlen(t *testing.T, bin, server, adminKey string) string {
 	}
 	// A free port can be taken by another process between freePorts closing
 	// it and glen binding it, as when several test runs share
-	// one machine. Glen then exits with "Address already in use", and is
+	// one machine. Tex then exits with "Address already in use", and is
 	// started again on other ports.
 	for attempt := 1; ; attempt++ {
 		url, taken := serveGlen(t, bin, env(app, "GLEN_DATABASE_SET_ROLE=glen_app", "GLEN_BOOTSTRAP_ADMIN_TOKEN="+adminKey, "GLEN_BOOTSTRAP_ADMIN_ENABLED=true"), adminKey)

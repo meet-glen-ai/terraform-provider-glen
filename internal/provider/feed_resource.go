@@ -64,7 +64,7 @@ func (r *feedResource) Metadata(_ context.Context, req resource.MetadataRequest,
 
 func (r *feedResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A feed the org's agents start on. Glen polls it and sends each new entry to every agent whose trigger names it. Every apply that changes it is a new version in Glen.",
+		Description: "A feed the org's agents start on. Tex polls it and sends each new entry to every agent whose trigger names it. Every apply that changes it is a new version in Tex.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Description:   "The feed's name, kebab-case, which an agent's trigger names. Changing it replaces the feed.",
@@ -76,7 +76,7 @@ func (r *feedResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Required:    true,
 			},
 			"url": schema.StringAttribute{
-				Description: "Where Glen fetches the feed: https on a public address. Glen follows no redirect, so give the address the feed answers at.",
+				Description: "Where Tex fetches the feed: https on a public address. Tex follows no redirect, so give the address the feed answers at.",
 				Required:    true,
 			},
 			"poll_secs": schema.Int64Attribute{
@@ -92,7 +92,7 @@ func (r *feedResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Default:     booldefault.StaticBool(true),
 			},
 			"version": schema.Int64Attribute{
-				Description: "The feed's version in Glen after the last apply or refresh.",
+				Description: "The feed's version in Tex after the last apply or refresh.",
 				Computed:    true,
 			},
 		},
@@ -112,7 +112,7 @@ func (r *feedResource) Create(ctx context.Context, req resource.CreateRequest, r
 	name := m.Name.ValueString()
 	if _, err := r.client.GetFeed(ctx, name); err == nil {
 		resp.Diagnostics.AddError("Feed already exists",
-			fmt.Sprintf("Glen already has a feed named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
+			fmt.Sprintf("Tex already has a feed named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
 	} else if !glen.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading feed "+name, glenMessage(err))

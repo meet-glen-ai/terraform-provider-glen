@@ -104,7 +104,7 @@ func toolModelOf(t glen.Tool) toolModel {
 		URL:     types.StringPointerValue(s.URL),
 		Sample:  types.StringPointerValue(s.Sample),
 		Version: types.Int64Value(t.Version),
-		// Glen never answers the value, nor which version of it was set.
+		// Tex never answers the value, nor which version of it was set.
 		CredentialWO:        types.StringNull(),
 		CredentialWOVersion: types.Int64Null(),
 	}
@@ -136,7 +136,7 @@ func toolModelOf(t glen.Tool) toolModel {
 	return m
 }
 
-// refreshed keeps m, as written, while Glen holds the spec it says.
+// refreshed keeps m, as written, while Tex holds the spec it says.
 func (m toolModel) refreshed(t glen.Tool) toolModel {
 	if m.spec().Equal(t.Spec) {
 		m.Version = types.Int64Value(t.Version)
@@ -147,17 +147,17 @@ func (m toolModel) refreshed(t glen.Tool) toolModel {
 	return out
 }
 
-// validToolName is what Glen takes as a tool's name: kebab-case, and not
-// glen, the name of Glen's own MCP server.
+// validToolName is what Tex takes as a tool's name: kebab-case, and not
+// tex or glen, the names of Tex's own MCP server.
 func validToolName(n string) bool {
-	ok := n != "" && n != "glen"
+	ok := n != "" && n != "tex" && n != "glen"
 	for _, c := range n {
 		ok = ok && (c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-')
 	}
 	return ok
 }
 
-// hostProblem is why Glen would refuse h as a cli host, or "": the
+// hostProblem is why Tex would refuse h as a cli host, or "": the
 // token goes to one named host, written as a lowercase hostname.
 func hostProblem(h string) string {
 	if strings.HasPrefix(h, "*.") {
@@ -200,12 +200,12 @@ func (r *toolResource) Metadata(_ context.Context, req resource.MetadataRequest,
 
 func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A tool of the org, which agents name in tools.mcp: an MCP server at a url, a sample Glen answers itself, or a service the agents' CLIs call. " +
-			"Glen keeps it behind /v1/mcp-servers/{name}. Every apply that changes it is a new version in Glen. " +
+		Description: "A tool of the org, which agents name in tools.mcp: an MCP server at a url, a sample Tex answers itself, or a service the agents' CLIs call. " +
+			"Tex keeps it behind /v1/mcp-servers/{name}. Every apply that changes it is a new version in Tex. " +
 			"People and agents sign in to a tool in the console; the resource declares the tool, not anyone's connection.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
-				Description:   "The tool's name, kebab-case and not glen. Agents name it in tools.mcp. Changing it replaces the tool.",
+				Description:   "The tool's name, kebab-case and not tex or glen. Agents name it in tools.mcp. Changing it replaces the tool.",
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
@@ -214,15 +214,15 @@ func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Optional:    true,
 			},
 			"sample": schema.StringAttribute{
-				Description: "A sample MCP server Glen answers itself, such as meetings. Set exactly one of url, sample and cli.",
+				Description: "A sample MCP server Tex answers itself, such as meetings. Set exactly one of url, sample and cli.",
 				Optional:    true,
 			},
 			"version": schema.Int64Attribute{
-				Description: "The tool's version in Glen after the last apply or refresh.",
+				Description: "The tool's version in Tex after the last apply or refresh.",
 				Computed:    true,
 			},
 			"credential_wo": schema.StringAttribute{
-				Description: "The credential's value: the API key, or the OAuth2 client's secret. Write-only: Terraform sends it to Glen and keeps it in neither plan nor state, and Glen keeps it in the org's vault and never answers it. " +
+				Description: "The credential's value: the API key, or the OAuth2 client's secret. Write-only: Terraform sends it to Tex and keeps it in neither plan nor state, and Tex keeps it in the org's vault and never answers it. " +
 					"It is written when the tool is created and whenever credential_wo_version changes. Leave it out to set the value on the tool's page in the console. Needs the credential block and Terraform 1.11 or later.",
 				Optional:  true,
 				Sensitive: true,
@@ -235,7 +235,7 @@ func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 		},
 		Blocks: map[string]schema.Block{
 			"cli": schema.SingleNestedBlock{
-				Description: "A service the agents' CLIs call. Glen's egress proxy adds the connection's token on its hosts, or signs an AWS host's requests with aws_role, so no credential enters the sandbox. Needs connect with a provider unless every host is AWS's.",
+				Description: "A service the agents' CLIs call. Tex's egress proxy adds the connection's token on its hosts, or signs an AWS host's requests with aws_role, so no credential enters the sandbox. Needs connect with a provider unless every host is AWS's.",
 				Attributes: map[string]schema.Attribute{
 					"hosts": schema.ListNestedAttribute{
 						Description: "The hosts the proxy adds the token to, each one hostname.",
@@ -251,11 +251,11 @@ func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 								"aws_service": schema.StringAttribute{Description: "With auth = \"aws\": the signing name, such as logs, or ecr for api.ecr.", Optional: true},
 								"aws_region":  schema.StringAttribute{Description: "With auth = \"aws\": the region, such as us-west-2, which the host's name holds.", Optional: true},
 								"others": schema.StringAttribute{
-									Description: "With requests: what Glen does with a request they do not name. refuse (unset) answers 403; anonymous sends it with no token, as anyone may ask.",
+									Description: "With requests: what Tex does with a request they do not name. refuse (unset) answers 403; anonymous sends it with no token, as anyone may ask.",
 									Optional:    true,
 								},
 								"requests": schema.ListNestedAttribute{
-									Description: "When set, the only requests Glen's proxy sends on this host with the token; others says what becomes of the rest. Paths compare without case; * is within one segment and a final ** is the rest of the path.",
+									Description: "When set, the only requests Tex's proxy sends on this host with the token; others says what becomes of the rest. Paths compare without case; * is within one segment and a final ** is the rest of the path.",
 									Optional:    true,
 									NestedObject: schema.NestedAttributeObject{
 										Attributes: map[string]schema.Attribute{
@@ -278,17 +278,17 @@ func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 						Optional:    true,
 					},
 					"aws_role": schema.StringAttribute{
-						Description: "The IAM role whose session signs the requests of hosts with auth = \"aws\", an ARN whose name begins glen-tool-. Glen assumes it for each session from the org's own session, with the org's id as the external id.",
+						Description: "The IAM role whose session signs the requests of hosts with auth = \"aws\", an ARN whose name begins glen-tool-. Tex assumes it for each session from the org's own session, with the org's id as the external id.",
 						Optional:    true,
 					},
 				},
 			},
 			"credential": schema.SingleNestedBlock{
-				Description: "The tool's own credential, which Glen adds to every call an agent makes to it as the service, outside the sandbox. The block names its kind; the value is credential_wo, or is set on the tool's page in the console. " +
+				Description: "The tool's own credential, which Tex adds to every call an agent makes to it as the service, outside the sandbox. The block names its kind; the value is credential_wo, or is set on the tool's page in the console. " +
 					"Removing the block, or changing its kind, deletes the value from the org's vault.",
 				Attributes: map[string]schema.Attribute{
 					"kind": schema.StringAttribute{
-						Description: "api-key: the value is sent as it is in header, or as a Bearer token. service: the value is an OAuth2 client's secret, which Glen trades at token_url for a token by the client credentials grant.",
+						Description: "api-key: the value is sent as it is in header, or as a Bearer token. service: the value is an OAuth2 client's secret, which Tex trades at token_url for a token by the client credentials grant.",
 						Optional:    true,
 					},
 					"header": schema.StringAttribute{
@@ -305,10 +305,10 @@ func (r *toolResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				},
 			},
 			"connect": schema.SingleNestedBlock{
-				Description: "People and agents sign in to the tool, in the console. Without a provider, Glen finds the server's sign-in and registers itself there when the tool is created.",
+				Description: "People and agents sign in to the tool, in the console. Without a provider, Tex finds the server's sign-in and registers itself there when the tool is created.",
 				Attributes: map[string]schema.Attribute{
 					"provider": schema.StringAttribute{
-						Description: "An AgentCore Identity OAuth2 provider made outside Glen. Unset, Glen makes its own. A cli tool needs one.",
+						Description: "An AgentCore Identity OAuth2 provider made outside Tex. Unset, Tex makes its own. A cli tool needs one.",
 						Optional:    true,
 					},
 					"scopes": schema.ListAttribute{
@@ -326,7 +326,7 @@ func (r *toolResource) Configure(_ context.Context, req resource.ConfigureReques
 	r.client = clientFrom(req.ProviderData, &resp.Diagnostics)
 }
 
-// ValidateConfig checks what Glen would refuse of the tool's shape. Glen
+// ValidateConfig checks what Tex would refuse of the tool's shape. Tex
 // checks the rest at apply.
 func (r *toolResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var name, url, sample, wo types.String
@@ -339,7 +339,7 @@ func (r *toolResource) ValidateConfig(ctx context.Context, req resource.Validate
 	}
 	if !name.IsUnknown() && !name.IsNull() && !validToolName(name.ValueString()) {
 		resp.Diagnostics.AddAttributeError(path.Root("name"), "Invalid tool name",
-			fmt.Sprintf("Tool name %q must be kebab-case and not glen.", name.ValueString()))
+			fmt.Sprintf("Tool name %q must be kebab-case and not tex or glen.", name.ValueString()))
 	}
 	kinds := []attr.Value{url, sample, cli}
 	set := 0
@@ -378,18 +378,18 @@ func (r *toolResource) ValidateConfig(ctx context.Context, req resource.Validate
 	aws, others, unknown := hostsSigned(hosts)
 	switch {
 	case unknown:
-		// Which hosts are AWS's is known only at apply; Glen checks it then.
+		// Which hosts are AWS's is known only at apply; Tex checks it then.
 	case aws > 0 && others == 0 && !connect.IsNull():
 		resp.Diagnostics.AddAttributeError(path.Root("connect"), "Invalid tool",
 			"Every host of this cli tool is signed with its AWS role, so nobody signs in; leave connect out.")
 	case aws > 0 && others == 0:
 	case connect.IsNull():
 		resp.Diagnostics.AddAttributeError(path.Root("connect"), "Missing connect block",
-			"A cli tool needs connect with a provider: the sign-in whose token Glen adds for the CLI.")
+			"A cli tool needs connect with a provider: the sign-in whose token Tex adds for the CLI.")
 	default:
 		if p, ok := connect.Attributes()["provider"]; ok && p.IsNull() {
 			resp.Diagnostics.AddAttributeError(path.Root("connect").AtName("provider"), "Missing provider",
-				"A CLI's service has no sign-in Glen can set up itself: name an Identity OAuth2 provider in connect.provider.")
+				"A CLI's service has no sign-in Tex can set up itself: name an Identity OAuth2 provider in connect.provider.")
 		}
 	}
 	if role, ok := cli.Attributes()["aws_role"].(types.String); ok && !unknown && !role.IsUnknown() && (aws > 0) == role.IsNull() {
@@ -401,14 +401,14 @@ func (r *toolResource) ValidateConfig(ctx context.Context, req resource.Validate
 	}
 	if len(hosts.Elements()) == 0 {
 		resp.Diagnostics.AddAttributeError(path.Root("cli").AtName("hosts"), "Missing hosts",
-			"cli.hosts is empty: list the hosts Glen adds the token to, such as api.github.com.")
+			"cli.hosts is empty: list the hosts Tex adds the token to, such as api.github.com.")
 	}
 	for i, e := range hosts.Elements() {
 		r.validateHost(e, path.Root("cli").AtName("hosts").AtListIndex(i), &resp.Diagnostics)
 	}
 }
 
-// validateCredential checks what Glen would refuse of a credential block.
+// validateCredential checks what Tex would refuse of a credential block.
 func validateCredential(c types.Object, diags *diag.Diagnostics) {
 	a := c.Attributes()
 	at := path.Root("credential")
@@ -433,13 +433,13 @@ func validateCredential(c types.Object, diags *diag.Diagnostics) {
 		}
 		for _, f := range []string{"token_url", "client_id"} {
 			if !set(f) {
-				diags.AddAttributeError(at.AtName(f), "Invalid credential", "A service credential needs "+f+": the OAuth2 client Glen trades the value for a token as.")
+				diags.AddAttributeError(at.AtName(f), "Invalid credential", "A service credential needs "+f+": the OAuth2 client Tex trades the value for a token as.")
 			}
 		}
 	case "":
 		diags.AddAttributeError(at.AtName("kind"), "Invalid credential", "credential.kind is missing: api-key or service.")
 	default:
-		diags.AddAttributeError(at.AtName("kind"), "Invalid credential", fmt.Sprintf("credential.kind %q is not one Glen has; it has api-key and service.", kind.ValueString()))
+		diags.AddAttributeError(at.AtName("kind"), "Invalid credential", fmt.Sprintf("credential.kind %q is not one Tex has; it has api-key and service.", kind.ValueString()))
 	}
 }
 
@@ -504,7 +504,7 @@ func (r *toolResource) validateHost(e attr.Value, at path.Path, diags *diag.Diag
 			diags.AddAttributeError(at.AtName("user"), "Invalid host", "user goes with auth = \"basic\"; an AWS host is signed with the tool's role.")
 		}
 	default:
-		diags.AddAttributeError(at.AtName("auth"), "Invalid host", fmt.Sprintf("auth %q is not one Glen has; it has bearer, basic and aws.", auth.ValueString()))
+		diags.AddAttributeError(at.AtName("auth"), "Invalid host", fmt.Sprintf("auth %q is not one Tex has; it has bearer, basic and aws.", auth.ValueString()))
 	}
 }
 
@@ -517,7 +517,7 @@ func (r *toolResource) Create(ctx context.Context, req resource.CreateRequest, r
 	name := m.Name.ValueString()
 	if _, err := r.client.GetTool(ctx, name); err == nil {
 		resp.Diagnostics.AddError("Tool already exists",
-			fmt.Sprintf("Glen already has a tool named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
+			fmt.Sprintf("Tex already has a tool named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
 	} else if !glen.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading tool "+name, glenMessage(err))
@@ -537,11 +537,11 @@ func (r *toolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 }
 
 // put writes the tool, then, when write is true and the configuration
-// holds credential_wo, its credential's value. Glen sends a value only
+// holds credential_wo, its credential's value. Tex sends a value only
 // where the record named when it was set, so a change of the url or of
 // the credential's kind, header, token_url or client_id that comes with a
 // new value removes the old one first; one that comes without a new value
-// is Glen's to refuse while a value is set.
+// is Tex's to refuse while a value is set.
 func (r *toolResource) put(ctx context.Context, m toolModel, config tfsdk.Config, write bool, was *toolModel, state *tfsdk.State, diags *diag.Diagnostics) {
 	name := m.Name.ValueString()
 	var wo types.String
@@ -554,16 +554,16 @@ func (r *toolResource) put(ctx context.Context, m toolModel, config tfsdk.Config
 		if field := was.spec().CredentialMoves(m.spec()); field != "" {
 			if !writing {
 				diags.AddAttributeWarning(path.Root("credential_wo_version"), "Tool "+name+"'s credential moves",
-					fmt.Sprintf("This apply changes %s. Glen refuses that while the credential is set; give the value in credential_wo and bump credential_wo_version in the same apply, and the provider removes it, changes the tool and sets it again.", field))
+					fmt.Sprintf("This apply changes %s. Tex refuses that while the credential is set; give the value in credential_wo and bump credential_wo_version in the same apply, and the provider removes it, changes the tool and sets it again.", field))
 			} else if err := r.client.RemoveToolCredential(ctx, name); err != nil && !glen.IsNotFound(err) {
-				diags.AddError("Glen refused to remove tool "+name+"'s credential before changing "+field, glenMessage(err))
+				diags.AddError("Tex refused to remove tool "+name+"'s credential before changing "+field, glenMessage(err))
 				return
 			}
 		}
 	}
 	t, err := r.client.PutTool(ctx, m.spec())
 	if err != nil {
-		diags.AddError("Glen refused tool "+name, glenMessage(err))
+		diags.AddError("Tex refused tool "+name, glenMessage(err))
 		return
 	}
 	m.Version = types.Int64Value(t.Version)
@@ -573,7 +573,7 @@ func (r *toolResource) put(ctx context.Context, m toolModel, config tfsdk.Config
 			// The tool is written; the next apply sets the value again.
 			m.CredentialWOVersion = types.Int64Null()
 			diags.Append(state.Set(ctx, m)...)
-			diags.AddError("Glen refused tool "+name+"'s credential", glenMessage(err))
+			diags.AddError("Tex refused tool "+name+"'s credential", glenMessage(err))
 			return
 		}
 	}
@@ -606,12 +606,12 @@ func (r *toolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	}
 	changed, err := r.client.DeleteTool(ctx, name.ValueString())
 	if err != nil && !glen.IsNotFound(err) {
-		resp.Diagnostics.AddError("Glen refused to delete tool "+name.ValueString(), glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused to delete tool "+name.ValueString(), glenMessage(err))
 		return
 	}
 	if len(changed) > 0 {
 		resp.Diagnostics.AddWarning(
-			"Glen saved agents without tool "+name.ValueString(),
+			"Tex saved agents without tool "+name.ValueString(),
 			"Deleting tool "+name.ValueString()+" took it out of "+strings.Join(changed, ", ")+", which used it. An agent of this config that names it as a plain string, rather than as glen_tool."+name.ValueString()+".name, now shows the change on its next plan.",
 		)
 	}

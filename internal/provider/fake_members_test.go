@@ -11,12 +11,12 @@ import (
 	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
 )
 
-// fakes maps each fake's URL to it, and owners each real Glen's URL to
+// fakes maps each fake's URL to it, and owners each real Tex's URL to
 // its database owner's URL, so a test can seed members as WorkOS and
 // sign-in would.
 var fakes, owners sync.Map
 
-// fakeMember is a member or an invitation, as Glen with WorkOS answers.
+// fakeMember is a member or an invitation, as Tex with WorkOS answers.
 type fakeMember struct {
 	role  string
 	state string
@@ -91,7 +91,7 @@ func (f *fakeGlen) deleteMember(w http.ResponseWriter, r *http.Request) {
 }
 
 // seedMember makes email an active member with role, as joining through
-// WorkOS would: in the fake directly, in a real Glen as its members row.
+// WorkOS would: in the fake directly, in a real Tex as its members row.
 func (b backend) seedMember(t *testing.T, email, role string) {
 	t.Helper()
 	if !b.real {

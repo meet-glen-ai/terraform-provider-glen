@@ -29,7 +29,7 @@ type fakeGlen struct {
 	// Each tool's credential value, and each provider's model key, as set.
 	credentials map[string]string
 	modelKeys   map[string]string
-	// The org's auto refill, Glen's defaults until a PUT.
+	// The org's auto refill, Tex's defaults until a PUT.
 	autoRefill glen.AutoRefill
 	// Each tool function's policy an admin set, and the GitHub webhook's
 	// secret, "" when none is set.
@@ -393,14 +393,14 @@ func glenAgentRules(s glen.AgentSpec) string {
 	return ""
 }
 
-// slackChannel is a Slack channel's id, as Glen checks it.
+// slackChannel is a Slack channel's id, as Tex checks it.
 var slackChannel = regexp.MustCompile(`^[CG][A-Z0-9]{8,}$`)
 
-// postToName is a name notify.slack.post_to lists a channel by, as Glen checks it.
+// postToName is a name notify.slack.post_to lists a channel by, as Tex checks it.
 var postToName = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 
 // notifyMembers is spec with notify.email.to as the org's members name
-// them, or Glen's refusal: of someone who is not a member, or, from an
+// them, or Tex's refusal: of someone who is not a member, or, from an
 // API key, of an event on with no one to email.
 func (f *fakeGlen) notifyMembers(spec glen.AgentSpec) (glen.AgentSpec, string) {
 	if spec.Notify == nil || spec.Notify.Email == nil {
@@ -427,16 +427,16 @@ func (f *fakeGlen) notifyMembers(spec glen.AgentSpec) (glen.AgentSpec, string) {
 		}
 	}
 	if len(missing) > 0 {
-		return spec, "notify.email.to names people who are not members of the org: " + strings.Join(missing, ", ") + "; Glen emails only its members"
+		return spec, "notify.email.to names people who are not members of the org: " + strings.Join(missing, ", ") + "; Tex emails only its members"
 	}
 	spec.Notify = &glen.Notify{Email: &e, Slack: spec.Notify.Slack}
 	return spec, ""
 }
 
-// harnessFor is the harness Glen gives a spec that leaves harness out.
-// The fake answers as a Glen where the harness follows the model, as
-// Glen decides: Codex for OpenAI's models,
-// Claude Code for the rest. A Glen with one harness gives claude-code to
+// harnessFor is the harness Tex gives a spec that leaves harness out.
+// The fake answers as a Tex where the harness follows the model, as
+// Tex decides: Codex for OpenAI's models,
+// Claude Code for the rest. A Tex with one harness gives claude-code to
 // every model, and the provider takes either answer.
 func harnessFor(model string) string {
 	m := strings.ToLower(strings.TrimSpace(model))
@@ -450,7 +450,7 @@ func harnessFor(model string) string {
 	return "claude-code"
 }
 
-// egressProblem is why Glen would refuse h in sandbox.egress, or "".
+// egressProblem is why Tex would refuse h in sandbox.egress, or "".
 func egressProblem(h string) string {
 	name, wild := strings.CutPrefix(h, "*.")
 	labels := strings.Split(name, ".")

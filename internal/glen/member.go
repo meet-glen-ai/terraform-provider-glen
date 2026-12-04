@@ -8,7 +8,7 @@ import (
 
 // Member is a person of the org, or one invited to it, as GET
 // /v1/members/{email} answers: State is "active" or "invited". Role is
-// nil for a WorkOS membership whose roles grant no Glen role.
+// nil for a WorkOS membership whose roles grant no Tex role.
 type Member struct {
 	Email string  `json:"email"`
 	Role  *string `json:"role"`

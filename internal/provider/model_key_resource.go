@@ -42,7 +42,7 @@ func (r *modelKeyResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *modelKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "The org's key of a model provider, which its agents' model calls use, as the console's Settings sets it. Glen checks the key with the provider, keeps it in the org's vault and never answers it; destroying the resource removes it.",
+		Description: "The org's key of a model provider, which its agents' model calls use, as the console's Settings sets it. Tex checks the key with the provider, keeps it in the org's vault and never answers it; destroying the resource removes it.",
 		Attributes: map[string]schema.Attribute{
 			"model_provider": schema.StringAttribute{
 				Description:   "anthropic or openai. Changing it replaces the key.",
@@ -50,7 +50,7 @@ func (r *modelKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"key_wo": schema.StringAttribute{
-				Description: "The key. Write-only: Terraform sends it to Glen and keeps it in neither plan nor state. It is written at create and whenever key_wo_version changes. Needs Terraform 1.11 or later.",
+				Description: "The key. Write-only: Terraform sends it to Tex and keeps it in neither plan nor state. It is written at create and whenever key_wo_version changes. Needs Terraform 1.11 or later.",
 				Required:    true,
 				Sensitive:   true,
 				WriteOnly:   true,
@@ -60,11 +60,11 @@ func (r *modelKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional:    true,
 			},
 			"set_by": schema.StringAttribute{
-				Description: "Who set the key Glen holds, after the last apply or refresh.",
+				Description: "Who set the key Tex holds, after the last apply or refresh.",
 				Computed:    true,
 			},
 			"last4": schema.StringAttribute{
-				Description: "The last four characters of the key Glen holds, after the last apply or refresh: other ones mean the key was set elsewhere, such as in the console.",
+				Description: "The last four characters of the key Tex holds, after the last apply or refresh: other ones mean the key was set elsewhere, such as in the console.",
 				Computed:    true,
 			},
 		},
@@ -82,11 +82,11 @@ func (r *modelKeyResource) ValidateConfig(ctx context.Context, req resource.Vali
 		return
 	}
 	if v := p.ValueString(); v != "anthropic" && v != "openai" {
-		resp.Diagnostics.AddAttributeError(path.Root("model_provider"), "Invalid provider", fmt.Sprintf("provider %q is not one Glen has a key for; it is anthropic or openai.", v))
+		resp.Diagnostics.AddAttributeError(path.Root("model_provider"), "Invalid provider", fmt.Sprintf("provider %q is not one Tex has a key for; it is anthropic or openai.", v))
 	}
 }
 
-// shown reads what Glen shows of the key into m; false when none is set
+// shown reads what Tex shows of the key into m; false when none is set
 // in the org's vault.
 func (r *modelKeyResource) shown(ctx context.Context, m *modelKeyModel, diags *diag.Diagnostics) bool {
 	keys, err := r.client.ModelKeys(ctx)
@@ -110,11 +110,11 @@ func (r *modelKeyResource) write(ctx context.Context, m modelKeyModel, config tf
 	}
 	provider := m.Provider.ValueString()
 	if err := r.client.PutModelKey(ctx, provider, key.ValueString()); err != nil {
-		diags.AddError("Glen refused the "+provider+" key", glenMessage(err))
+		diags.AddError("Tex refused the "+provider+" key", glenMessage(err))
 		return
 	}
 	if !r.shown(ctx, &m, diags) {
-		diags.AddError("Reading the "+provider+" key", "Glen took the key and then showed none set in the org's vault.")
+		diags.AddError("Reading the "+provider+" key", "Tex took the key and then showed none set in the org's vault.")
 		return
 	}
 	m.KeyWO = types.StringNull()
@@ -161,7 +161,7 @@ func (r *modelKeyResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 	if err := r.client.DeleteModelKey(ctx, p.ValueString()); err != nil && !glen.IsNotFound(err) {
-		resp.Diagnostics.AddError("Glen refused to remove the "+p.ValueString()+" key", glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused to remove the "+p.ValueString()+" key", glenMessage(err))
 	}
 }
 

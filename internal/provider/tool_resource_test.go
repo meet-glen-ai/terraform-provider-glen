@@ -30,13 +30,13 @@ resource "glen_tool" "tickets" {
 
 func str(s string) *string { return &s }
 
-// saying matches Glen's message however Terraform wraps it.
+// saying matches Tex's message however Terraform wraps it.
 func saying(msg string) *regexp.Regexp {
 	return regexp.MustCompile(strings.Join(strings.Fields(regexp.QuoteMeta(msg)), `\s+`))
 }
 
 // needsSignIn skips the glen subtest: the glen serve the tests start has
-// no [identity], so Glen refuses connect there.
+// no [identity], so Tex refuses connect there.
 func needsSignIn(t *testing.T, b backend) {
 	if b.real {
 		t.Skip("connect needs [identity], which the test's glen serve does not have")
@@ -562,7 +562,7 @@ func TestToolBadSpecShowsGlensMessageAtApply(t *testing.T) {
 			CheckDestroy: b.toolsGone("tickets"),
 			Steps: []resource.TestStep{{
 				Config:      b.config(ticketsConfig("ftp://tickets.example/mcp")),
-				ExpectError: regexp.MustCompile(saying(`Glen refused tool tickets`).String() + `[\s\S]*` + saying(`url "ftp://tickets.example/mcp" must be an http or https URL`).String()),
+				ExpectError: regexp.MustCompile(saying(`Tex refused tool tickets`).String() + `[\s\S]*` + saying(`url "ftp://tickets.example/mcp" must be an http or https URL`).String()),
 			}},
 		})
 	})
@@ -575,6 +575,7 @@ func TestToolShapeIsCheckedAtPlan(t *testing.T) {
   sample = "meetings"`, "sets exactly one of url, sample and a cli block; this one sets 2"},
 		"none":                {``, "sets exactly one of url, sample and a cli block; this one sets 0"},
 		"glen":                {`url = "https://a.example/mcp"`, ""},
+		"tex":                 {`url = "https://a.example/mcp"`, ""},
 		"sample with connect": {"sample = \"meetings\"\n  connect {}", "A sample needs no sign-in"},
 		"cli without connect": {`cli {
     hosts = [{ host = "api.github.com" }]
@@ -594,7 +595,7 @@ func TestToolShapeIsCheckedAtPlan(t *testing.T) {
 		"unknown auth": {`cli {
     hosts = [{ host = "github.com", auth = "token" }]
   }
-  connect { provider = "p" }`, `auth "token" is not one Glen has`},
+  connect { provider = "p" }`, `auth "token" is not one Tex has`},
 		"aws without service": {`cli {
     hosts    = [{ host = "logs.us-west-2.amazonaws.com", auth = "aws" }]
     aws_role = "arn:aws:iam::123456789012:role/glen-tool-read"
@@ -619,8 +620,8 @@ func TestToolShapeIsCheckedAtPlan(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			tool, says := "odd", c.says
-			if name == "glen" {
-				tool, says = "glen", `Tool name "glen" must be kebab-case and not glen.`
+			if name == "glen" || name == "tex" {
+				tool, says = name, fmt.Sprintf("Tool name %q must be kebab-case and not tex or glen.", name)
 			}
 			b := newBackend(startFake(t, "key"), "key", false)
 			b.test(t, resource.TestCase{

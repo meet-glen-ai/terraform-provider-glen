@@ -12,9 +12,9 @@ import (
 )
 
 // testdata/spec-fields.json is every field path of the specs the admin
-// API takes, as Glen's own tests write them from its spec types: `.`
-// between fields, `[]` for a list's items, `*` for a map's keys. Glen's
-// CI runs this test with GLEN_SPEC_FIELDS naming the file of the Glen it
+// API takes, as Tex's own tests write them from its spec types: `.`
+// between fields, `[]` for a list's items, `*` for a map's keys. Tex's
+// CI runs this test with GLEN_SPEC_FIELDS naming the file of the Tex it
 // tests, so a field added to a spec fails there until the provider
 // carries it.
 //
@@ -36,7 +36,7 @@ var specFieldRenames = map[string]map[string]string{
 }
 
 // specFieldsNotTerraforms are the spec fields no resource carries, each
-// with why: a person's own act, or a value Glen computes. None yet.
+// with why: a person's own act, or a value Tex computes. None yet.
 var specFieldsNotTerraforms = map[string]map[string]string{}
 
 var specFieldResources = map[string]func() resource.Resource{

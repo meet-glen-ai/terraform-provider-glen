@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The JSON is what Glen's admin API writes and reads for a tool and a
+// The JSON is what Tex's admin API writes and reads for a tool and a
 // tools.mcp entry.
 func TestToolsAreWrittenAsGlenReadsThem(t *testing.T) {
 	user := "x-access-token"
@@ -32,7 +32,7 @@ func TestToolsAreWrittenAsGlenReadsThem(t *testing.T) {
 		t.Errorf("read back %+v", back)
 	}
 	if err := json.Unmarshal([]byte(`{"host":"a.example","auth":"token"}`), &ToolHost{}); err == nil {
-		t.Error("an auth Glen does not have read as bearer")
+		t.Error("an auth Tex does not have read as bearer")
 	}
 
 	uses := []McpUse{

@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// ManagedBy is the Glen-Managed-By header every write carries, so Glen
+// ManagedBy is the Tex-Managed-By header every write carries, so Tex
 // records that Terraform manages what it writes and the console warns
 // before an edit the next apply would undo.
 const ManagedBy = "terraform"
@@ -98,7 +98,7 @@ func (c *Client) PutTool(ctx context.Context, spec ToolSpec) (Tool, error) {
 	return t, err
 }
 
-// DeleteTool deletes tool name. Glen first saves each agent that uses it
+// DeleteTool deletes tool name. Tex first saves each agent that uses it
 // without it, and answers those agents' names.
 func (c *Client) DeleteTool(ctx context.Context, name string) ([]string, error) {
 	var answer struct {
@@ -109,7 +109,7 @@ func (c *Client) DeleteTool(ctx context.Context, name string) ([]string, error) 
 }
 
 // SetToolCredential makes value the credential of tool name, whose record
-// names its kind. Glen keeps it in the org's vault and never answers it.
+// names its kind. Tex keeps it in the org's vault and never answers it.
 func (c *Client) SetToolCredential(ctx context.Context, name, value string) error {
 	return c.do(ctx, http.MethodPut, "/v1/mcp-servers/"+url.PathEscape(name)+"/credential", map[string]string{"value": value}, nil)
 }
@@ -126,7 +126,7 @@ func (c *Client) GetToolCredential(ctx context.Context, name string) (Credential
 	return s, err
 }
 
-// ModelKey is one provider's key as Glen shows it: never the key.
+// ModelKey is one provider's key as Tex shows it: never the key.
 type ModelKey struct {
 	Set   bool    `json:"set"`
 	In    *string `json:"in"`
@@ -142,7 +142,7 @@ func (c *Client) ModelKeys(ctx context.Context) (map[string]ModelKey, error) {
 }
 
 // PutModelKey makes key the org's key of provider, anthropic or openai.
-// Glen checks it with the provider first.
+// Tex checks it with the provider first.
 func (c *Client) PutModelKey(ctx context.Context, provider, key string) error {
 	return c.do(ctx, http.MethodPut, "/v1/model-keys/"+url.PathEscape(provider), map[string]string{"key": key}, nil)
 }
@@ -169,7 +169,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if method == http.MethodPut {
-		req.Header.Set("Glen-Managed-By", ManagedBy)
+		req.Header.Set("Tex-Managed-By", ManagedBy)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -193,7 +193,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 		return nil
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		return fmt.Errorf("%s %s: reading Glen's answer: %w", method, path, err)
+		return fmt.Errorf("%s %s: reading Tex's answer: %w", method, path, err)
 	}
 	return nil
 }

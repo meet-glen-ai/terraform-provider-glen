@@ -9,7 +9,7 @@ import (
 	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
 )
 
-// fakeRole is one of the org's own roles, as Glen keeps it.
+// fakeRole is one of the org's own roles, as Tex keeps it.
 type fakeRole struct {
 	description string
 	members     []string
@@ -28,7 +28,7 @@ func (f *fakeGlen) role(name string) glen.Role {
 	return glen.Role{Name: name, Description: r.description, Members: members}
 }
 
-// missingRoles is Glen's refusal of an agent naming roles the org
+// missingRoles is Tex's refusal of an agent naming roles the org
 // does not have, or "" when it has them all.
 func (f *fakeGlen) missingRoles(spec glen.AgentSpec) string {
 	var missing []string

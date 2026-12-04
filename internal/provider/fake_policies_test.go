@@ -20,7 +20,7 @@ func (f *fakeGlen) policyRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/webhooks/github/secret", f.deleteWebhookSecret)
 }
 
-// getPolicies lists them by tool, then function, as Glen does.
+// getPolicies lists them by tool, then function, as Tex does.
 func (f *fakeGlen) getPolicies(w http.ResponseWriter, _ *http.Request) {
 	all := []glen.ToolPolicy{}
 	for _, p := range f.policies {
@@ -68,7 +68,7 @@ func (f *fakeGlen) getWebhook(w http.ResponseWriter, _ *http.Request) {
 	answer(w, map[string]any{"path": "/webhooks/github/00000000-0000-0000-0000-000000000001", "content_type": "application/json", "secret": secret})
 }
 
-// putWebhookSecret keeps Glen's rule for a secret.
+// putWebhookSecret keeps Tex's rule for a secret.
 func (f *fakeGlen) putWebhookSecret(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Secret string `json:"secret"`

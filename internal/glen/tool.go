@@ -9,7 +9,7 @@ import (
 )
 
 // McpUse is one tools.mcp entry: a tool by name, whose connection its
-// calls use, and the functions it holds back for this agent. Glen writes
+// calls use, and the functions it holds back for this agent. Tex writes
 // a service use with no policies as the bare name.
 type McpUse struct {
 	Server string
@@ -79,7 +79,7 @@ func normalizedUses(uses []McpUse) []McpUse {
 }
 
 // ToolSpec is an org's tool, the record behind /v1/mcp-servers/{name}:
-// an MCP server at a url, a sample Glen answers itself, or a service the
+// an MCP server at a url, a sample Tex answers itself, or a service the
 // agent's CLIs call.
 type ToolSpec struct {
 	Name       string          `json:"name"`
@@ -90,7 +90,7 @@ type ToolSpec struct {
 	Credential *ToolCredential `json:"credential,omitempty"`
 }
 
-// ToolCredential is the kind of the tool's own credential, which Glen
+// ToolCredential is the kind of the tool's own credential, which Tex
 // adds to an agent's calls as the service: an API key in header, or an
 // OAuth2 client traded at token_url. Its value is never in the record.
 type ToolCredential struct {
@@ -103,7 +103,7 @@ type ToolCredential struct {
 
 // CredentialMoves names the field of to that sends s's credential
 // somewhere else: the url, or the credential's kind, header, token_url or
-// client_id. Glen refuses such a change while a value is set; "" when
+// client_id. Tex refuses such a change while a value is set; "" when
 // none differs, or either names no credential.
 func (s ToolSpec) CredentialMoves(to ToolSpec) string {
 	a, b := s.Credential, to.Credential
@@ -135,7 +135,7 @@ func eqString(a, b *string) bool {
 	return (a == nil) == (b == nil) && (a == nil || *a == *b)
 }
 
-// CredentialShown is a tool's credential as Glen shows it: whether it is
+// CredentialShown is a tool's credential as Tex shows it: whether it is
 // set, by whom, when and, of a value of 20 characters or more, its last
 // four. Never the value.
 type CredentialShown struct {
@@ -163,19 +163,19 @@ type ToolCLI struct {
 	AWSRole *string `json:"aws_role,omitempty"`
 }
 
-// ToolHost is a host Glen's egress proxy adds the token to, and how.
+// ToolHost is a host Tex's egress proxy adds the token to, and how.
 type ToolHost struct {
 	Host string
 	// BasicUser set: the token is the Basic auth password of this user.
 	// Unset: the token is a Bearer token.
 	BasicUser *string
-	// Requests set: the only requests Glen's proxy sends on this host
+	// Requests set: the only requests Tex's proxy sends on this host
 	// with the token.
 	Requests []ToolRequest
-	// Others is what Glen does with the rest: "refuse" (unset) or
+	// Others is what Tex does with the rest: "refuse" (unset) or
 	// "anonymous", sent with no token.
 	Others *string
-	// AWS set: Glen signs the host's requests with SigV4 for this service
+	// AWS set: Tex signs the host's requests with SigV4 for this service
 	// and region, with a session of the tool's AWS role.
 	AWS *ToolAWS
 }
@@ -244,7 +244,7 @@ type Tool struct {
 	Spec    ToolSpec `json:"spec"`
 }
 
-// Normalized is the spec as Glen reads it back: no scopes is an empty
+// Normalized is the spec as Tex reads it back: no scopes is an empty
 // list, and an empty allow or env is left out.
 func (s ToolSpec) Normalized() ToolSpec {
 	if s.Connect != nil {

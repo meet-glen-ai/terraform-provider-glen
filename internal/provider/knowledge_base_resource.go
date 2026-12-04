@@ -72,7 +72,7 @@ func (r *knowledgeBaseResource) Metadata(_ context.Context, req resource.Metadat
 
 func (r *knowledgeBaseResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A Glen knowledge base: the files the agents that name it read, written by its curator. Every apply that changes it is a new version in Glen.",
+		Description: "A Tex knowledge base: the files the agents that name it read, written by its curator. Every apply that changes it is a new version in Tex.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Description:   "The knowledge base's name, kebab-case. Changing it replaces the knowledge base.",
@@ -88,13 +88,13 @@ func (r *knowledgeBaseResource) Schema(_ context.Context, _ resource.SchemaReque
 				Optional:    true,
 			},
 			"version": schema.Int64Attribute{
-				Description: "The knowledge base's version in Glen after the last apply or refresh.",
+				Description: "The knowledge base's version in Tex after the last apply or refresh.",
 				Computed:    true,
 			},
 		},
 		Blocks: map[string]schema.Block{
 			"curator": schema.SingleNestedBlock{
-				Description: "The curator Glen runs for this knowledge base. Required.",
+				Description: "The curator Tex runs for this knowledge base. Required.",
 				Attributes: map[string]schema.Attribute{
 					"model":          schema.StringAttribute{Description: "The model the curator runs on.", Required: true},
 					"tokens_per_day": schema.Int64Attribute{Description: "The curator's daily token budget, at least 1. Cache reads count at a tenth of their tokens.", Required: true},
@@ -127,7 +127,7 @@ func (r *knowledgeBaseResource) ModifyPlan(ctx context.Context, req resource.Mod
 		return
 	}
 	if err := r.client.ValidateKnowledgeBase(ctx, m.spec()); err != nil {
-		resp.Diagnostics.AddError("Glen refused knowledge base "+m.Name.ValueString(), glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused knowledge base "+m.Name.ValueString(), glenMessage(err))
 	}
 }
 
@@ -140,7 +140,7 @@ func (r *knowledgeBaseResource) Create(ctx context.Context, req resource.CreateR
 	name := m.Name.ValueString()
 	if _, err := r.client.GetKnowledgeBase(ctx, name); err == nil {
 		resp.Diagnostics.AddError("KnowledgeBase already exists",
-			fmt.Sprintf("Glen already has a knowledge base named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
+			fmt.Sprintf("Tex already has a knowledge base named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
 	} else if !glen.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading knowledge base "+name, glenMessage(err))

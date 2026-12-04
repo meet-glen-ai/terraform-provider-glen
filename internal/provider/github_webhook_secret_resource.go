@@ -38,14 +38,14 @@ func (r *githubWebhookSecretResource) Metadata(_ context.Context, req resource.M
 
 func (r *githubWebhookSecretResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "The secret GitHub signs the org's webhook deliveries with, as the console's Settings sets it; agents with a webhook trigger start on those deliveries. Glen keeps it in the org's vault and never answers it. One per org; destroying the resource removes it, and Glen then refuses every delivery.",
+		Description: "The secret GitHub signs the org's webhook deliveries with, as the console's Settings sets it; agents with a webhook trigger start on those deliveries. Tex keeps it in the org's vault and never answers it. One per org; destroying the resource removes it, and Tex then refuses every delivery.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Always github: the org has one.",
 				Computed:    true,
 			},
 			"secret_wo": schema.StringAttribute{
-				Description: "The secret, the same as GitHub's webhook has. Write-only: Terraform sends it to Glen and keeps it in neither plan nor state. It is written at create and whenever secret_wo_version changes. Needs Terraform 1.11 or later.",
+				Description: "The secret, the same as GitHub's webhook has. Write-only: Terraform sends it to Tex and keeps it in neither plan nor state. It is written at create and whenever secret_wo_version changes. Needs Terraform 1.11 or later.",
 				Required:    true,
 				Sensitive:   true,
 				WriteOnly:   true,
@@ -55,11 +55,11 @@ func (r *githubWebhookSecretResource) Schema(_ context.Context, _ resource.Schem
 				Optional:    true,
 			},
 			"path": schema.StringAttribute{
-				Description: "The path on Glen's address that GitHub delivers to, for the webhook's Payload URL.",
+				Description: "The path on Tex's address that GitHub delivers to, for the webhook's Payload URL.",
 				Computed:    true,
 			},
 			"set_by": schema.StringAttribute{
-				Description: "Who set the secret Glen holds, after the last apply or refresh.",
+				Description: "Who set the secret Tex holds, after the last apply or refresh.",
 				Computed:    true,
 			},
 		},
@@ -70,7 +70,7 @@ func (r *githubWebhookSecretResource) Configure(_ context.Context, req resource.
 	r.client = clientFrom(req.ProviderData, &resp.Diagnostics)
 }
 
-// shown reads what Glen shows of the secret into m; false when none is set.
+// shown reads what Tex shows of the secret into m; false when none is set.
 func (r *githubWebhookSecretResource) shown(ctx context.Context, m *githubWebhookSecretModel, diags *diag.Diagnostics) bool {
 	w, err := r.client.GitHubWebhook(ctx)
 	if err != nil {
@@ -91,11 +91,11 @@ func (r *githubWebhookSecretResource) write(ctx context.Context, m githubWebhook
 		return
 	}
 	if err := r.client.PutGitHubWebhookSecret(ctx, secret.ValueString()); err != nil {
-		diags.AddError("Glen refused the GitHub webhook secret", glenMessage(err))
+		diags.AddError("Tex refused the GitHub webhook secret", glenMessage(err))
 		return
 	}
 	if !r.shown(ctx, &m, diags) {
-		diags.AddError("Reading the GitHub webhook secret", "Glen took the secret and then showed none set.")
+		diags.AddError("Reading the GitHub webhook secret", "Tex took the secret and then showed none set.")
 		return
 	}
 	m.SecretWO = types.StringNull()
@@ -140,7 +140,7 @@ func (r *githubWebhookSecretResource) Delete(ctx context.Context, _ resource.Del
 		return
 	}
 	if err := r.client.DeleteGitHubWebhookSecret(ctx); err != nil && !glen.IsNotFound(err) {
-		resp.Diagnostics.AddError("Glen refused to remove the GitHub webhook secret", glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused to remove the GitHub webhook secret", glenMessage(err))
 	}
 }
 

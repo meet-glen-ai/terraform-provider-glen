@@ -50,12 +50,12 @@ func (c *Client) GitHubWebhook(ctx context.Context) (GitHubWebhook, error) {
 }
 
 // PutGitHubWebhookSecret sets the secret GitHub signs the org's webhook
-// deliveries with. Glen keeps it in the org's vault and never answers it.
+// deliveries with. Tex keeps it in the org's vault and never answers it.
 func (c *Client) PutGitHubWebhookSecret(ctx context.Context, secret string) error {
 	return c.do(ctx, http.MethodPut, "/v1/webhooks/github/secret", map[string]string{"secret": secret}, nil)
 }
 
-// DeleteGitHubWebhookSecret removes it: Glen refuses every delivery after.
+// DeleteGitHubWebhookSecret removes it: Tex refuses every delivery after.
 func (c *Client) DeleteGitHubWebhookSecret(ctx context.Context) error {
 	return c.do(ctx, http.MethodDelete, "/v1/webhooks/github/secret", nil, nil)
 }

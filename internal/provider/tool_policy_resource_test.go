@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// glenHasPolicy checks the policy Glen holds for tickets' function, "" for none.
+// glenHasPolicy checks the policy Tex holds for tickets' function, "" for none.
 func (b backend) glenHasPolicy(function, want string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		policies, err := b.api.ToolPolicies(context.Background())

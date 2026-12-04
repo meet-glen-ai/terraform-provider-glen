@@ -43,7 +43,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 		return schema.Int64Attribute{Description: desc, Optional: true}
 	}
 	resp.Schema = schema.Schema{
-		Description: "A Glen agent. Every apply that changes it is a new version in Glen.",
+		Description: "A Tex agent. Every apply that changes it is a new version in Tex.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
 				Description:   "The agent's name, kebab-case. Changing it replaces the agent.",
@@ -56,21 +56,21 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			},
 			"model": schema.StringAttribute{Description: "The model the agent runs on.", Required: true},
 			"harness": schema.StringAttribute{
-				Description: "The harness that runs each turn, such as claude-code. Unset, Glen picks it, and the attribute holds Glen's choice.",
+				Description: "The harness that runs each turn, such as claude-code. Unset, Tex picks it, and the attribute holds Tex's choice.",
 				Optional:    true,
 				Computed:    true,
 			},
 			"knowledge_base": schema.StringAttribute{
-				Description: "The glen_knowledge_base this agent reads, usually glen_knowledge_base.<name>.name. Glen refuses the apply if no such knowledge base exists.",
+				Description: "The glen_knowledge_base this agent reads, usually glen_knowledge_base.<name>.name. Tex refuses the apply if no such knowledge base exists.",
 				Optional:    true,
 			},
 			"allowed_message_senders": schema.ListAttribute{
-				Description: "The roles whose members may message this agent, usually glen_role.<name>.name: start it, reply to it, answer its questions, allow or deny its held tool calls and stop it. Its admins always may, and member names everyone in the org. Unset, every member may message it, only admins allow its held calls, and admins are told of its asks; set, only the roles' members and admins may message it, and the roles' members are told. Glen refuses the apply if the org has no such role.",
+				Description: "The roles whose members may message this agent, usually glen_role.<name>.name: start it, reply to it, answer its questions, allow or deny its held tool calls and stop it. Its admins always may, and member names everyone in the org. Unset, every member may message it, only admins allow its held calls, and admins are told of its asks; set, only the roles' members and admins may message it, and the roles' members are told. Tex refuses the apply if the org has no such role.",
 				ElementType: types.StringType,
 				Optional:    true,
 			},
 			"version": schema.Int64Attribute{
-				Description: "The agent's version in Glen after the last apply or refresh.",
+				Description: "The agent's version in Tex after the last apply or refresh.",
 				Computed:    true,
 			},
 		},
@@ -80,7 +80,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				NestedObject: schema.NestedBlockObject{
 					Attributes: map[string]schema.Attribute{
 						"schedule": schema.StringAttribute{Description: "A five-field cron expression, UTC.", Optional: true},
-						"feed":     schema.StringAttribute{Description: "A feed this Glen has, by name; the console's agent form lists them.", Optional: true},
+						"feed":     schema.StringAttribute{Description: "A feed this Tex has, by name; the console's agent form lists them.", Optional: true},
 						"webhook":  schema.StringAttribute{Description: "<source>:<event>, such as github:pull_request.", Optional: true},
 					},
 				},
@@ -100,9 +100,9 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 									Validators:  []validator.String{actsAs{}},
 								},
 								"policies": schema.MapAttribute{
-									Description: "The tool's functions this agent holds back, by function name: approve (a call waits for a person's approval in its session) or never (Glen refuses it). " +
+									Description: "The tool's functions this agent holds back, by function name: approve (a call waits for a person's approval in its session) or never (Tex refuses it). " +
 										"Each function gets the stricter of this and the org's policy, which admins set on the tool's page in the console, so an agent makes a function stricter, never looser. " +
-										"Glen refuses it while a CLI tool of the same service the agent has sends every request with its credential.",
+										"Tex refuses it while a CLI tool of the same service the agent has sends every request with its credential.",
 									ElementType: types.StringType,
 									Optional:    true,
 									Validators:  []validator.Map{valuesOneOf(glen.ToolPolicies)},
@@ -115,8 +115,8 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"sandbox": schema.SingleNestedBlock{
 				Attributes: map[string]schema.Attribute{
 					"image": schema.StringAttribute{Description: "Container image override.", Optional: true},
-					"egress": strs("The hosts the sandbox may connect to through Glen's egress proxy, besides Glen: a hostname such as api.github.com, " +
-						"or *. and a domain such as *.githubusercontent.com. Unset, it reaches Glen only."),
+					"egress": strs("The hosts the sandbox may connect to through Tex's egress proxy, besides Tex: a hostname such as api.github.com, " +
+						"or *. and a domain such as *.githubusercontent.com. Unset, it reaches Tex only."),
 					"web_search": schema.BoolAttribute{
 						Description: "The model provider's server-side web search. It runs at the provider, past the egress list, with a query the agent writes. Off when unset.",
 						Optional:    true,
@@ -131,18 +131,18 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				},
 			},
 			"notify": schema.SingleNestedBlock{
-				Description: "Who Glen tells when one of the agent's sessions finishes, fails or needs someone, and the Slack channel its asks, held calls and chosen endings are posted to. Unset, Glen emails no one of them and posts nothing.",
+				Description: "Who Tex tells when one of the agent's sessions finishes, fails or needs someone, and the Slack channel its asks, held calls and chosen endings are posted to. Unset, Tex emails no one of them and posts nothing.",
 				Blocks: map[string]schema.Block{
 					"email": schema.SingleNestedBlock{
 						Description: "Email to the org's members.",
 						Attributes: map[string]schema.Attribute{
 							"to": schema.ListAttribute{
-								Description: "Required in an email block. The org members Glen emails, by their sign-in address, usually glen_member.<name>.email. Glen refuses the apply if one is not a member of the org, or if on names an event and to names no one.",
+								Description: "Required in an email block. The org members Tex emails, by their sign-in address, usually glen_member.<name>.email. Tex refuses the apply if one is not a member of the org, or if on names an event and to names no one.",
 								ElementType: types.StringType,
 								Optional:    true,
 							},
 							"on": schema.ListAttribute{
-								Description: "What Glen emails them on, each at most once: finished (a session settled done, with no ask open), failed (a session failed, not stopped by a budget) and needs_you (it asked, Glen held one of its calls, or a budget stopped it). Unset or empty, Glen emails them on none.",
+								Description: "What Tex emails them on, each at most once: finished (a session settled done, with no ask open), failed (a session failed, not stopped by a budget) and needs_you (it asked, Tex held one of its calls, or a budget stopped it). Unset or empty, Tex emails them on none.",
 								ElementType: types.StringType,
 								Optional:    true,
 								Validators:  []validator.List{eachOnceOf(glen.NotifyOn)},
@@ -150,10 +150,10 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 						},
 					},
 					"slack": schema.SingleNestedBlock{
-						Description: "A Slack channel each of the agent's asks and held calls is posted to, in the workspace the org added Glen's Slack app to. A reply in the post's thread is the session's next message, and an approver allows or denies a held call with its buttons.",
+						Description: "A Slack channel each of the agent's asks and held calls is posted to, in the workspace the org added Tex's Slack app to. A reply in the post's thread is the session's next message, and an approver allows or denies a held call with its buttons.",
 						Attributes: map[string]schema.Attribute{
 							"channel": schema.StringAttribute{
-								Description: "Required in a slack block. The channel's id, such as C0123ABCD (a private channel's starts with G), from the channel's details in Slack. Glen's app must be in the channel.",
+								Description: "Required in a slack block. The channel's id, such as C0123ABCD (a private channel's starts with G), from the channel's details in Slack. Tex's app must be in the channel.",
 								Optional:    true,
 							},
 							"on": schema.ListAttribute{
@@ -163,7 +163,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 								Validators:  []validator.List{eachOnceOf(glen.SlackOn)},
 							},
 							"post_to": schema.MapNestedAttribute{
-								Description: "Channels the agent may post to at any time with Glen's slack_post tool, as Glen's app, keyed by the name the agent calls each by: lowercase letters, digits, - and _, at most 40, and at most 20 channels. The agent picks among them and cannot post anywhere else. Glen's app must be in each channel. A reply in a post's thread is the session's next message.",
+								Description: "Channels the agent may post to at any time with Tex's slack_post tool, as Tex's app, keyed by the name the agent calls each by: lowercase letters, digits, - and _, at most 40, and at most 20 channels. The agent picks among them and cannot post anywhere else. Tex's app must be in each channel. A reply in a post's thread is the session's next message.",
 								Optional:    true,
 								NestedObject: schema.NestedAttributeObject{
 									Attributes: map[string]schema.Attribute{
@@ -217,7 +217,7 @@ func (r *agentResource) ValidateConfig(ctx context.Context, req resource.Validat
 	if !email.IsNull() && !email.IsUnknown() {
 		if to, ok := email.Attributes()["to"]; ok && to.IsNull() {
 			resp.Diagnostics.AddAttributeError(path.Root("notify").AtName("email").AtName("to"), "Missing notify.email.to",
-				"An email block lists the org members Glen emails in to.")
+				"An email block lists the org members Tex emails in to.")
 		}
 	}
 	var slack types.Object
@@ -240,13 +240,13 @@ func (r *agentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 	if err := r.client.ValidateAgent(ctx, r.withToolsGlenHas(ctx, m.spec())); err != nil {
-		resp.Diagnostics.AddError("Glen refused agent "+m.Name.ValueString(), glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused agent "+m.Name.ValueString(), glenMessage(err))
 	}
 }
 
-// withToolsGlenHas leaves out of spec's tools.mcp each tool Glen has no
+// withToolsGlenHas leaves out of spec's tools.mcp each tool Tex has no
 // record of, so a plan that creates a glen_tool and the agent that uses it
-// passes. Glen checks those at apply, after Terraform has made the tool.
+// passes. Tex checks those at apply, after Terraform has made the tool.
 func (r *agentResource) withToolsGlenHas(ctx context.Context, spec glen.AgentSpec) glen.AgentSpec {
 	has := []glen.McpUse{}
 	for _, u := range spec.Tools.MCP {
@@ -267,7 +267,7 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 	name := m.Name.ValueString()
 	if _, err := r.client.GetAgent(ctx, name); err == nil {
 		resp.Diagnostics.AddError("Agent already exists",
-			fmt.Sprintf("Glen already has an agent named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
+			fmt.Sprintf("Tex already has an agent named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
 	} else if !glen.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading agent "+name, glenMessage(err))
@@ -330,7 +330,7 @@ func (r *agentResource) ImportState(ctx context.Context, req resource.ImportStat
 }
 
 // valuesOneOf checks that each value of a map of strings is one of
-// allowed. Unknown values are left to Glen at apply.
+// allowed. Unknown values are left to Tex at apply.
 func valuesOneOf(allowed []string) validator.Map {
 	return valuesOneOfValidator{allowed}
 }
@@ -362,7 +362,7 @@ func (v valuesOneOfValidator) ValidateMap(_ context.Context, req validator.MapRe
 }
 
 // actsAs checks a tool's as: agent or service. An agent always uses a
-// tool with its own account, so user, which Glen once took, is refused
+// tool with its own account, so user, which Tex once took, is refused
 // with what to write instead.
 type actsAs struct{}
 
@@ -385,7 +385,7 @@ func (actsAs) ValidateString(_ context.Context, req validator.StringRequest, res
 }
 
 // eachOnceOf checks that a list of strings names only allowed values, each
-// at most once. Unknown items are left to Glen at apply.
+// at most once. Unknown items are left to Tex at apply.
 func eachOnceOf(allowed []string) validator.List {
 	return eachOnceOfValidator{allowed}
 }

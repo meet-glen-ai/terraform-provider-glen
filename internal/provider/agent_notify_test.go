@@ -59,7 +59,7 @@ func TestAgentNotifyEmail(t *testing.T) {
 					ImportStateVerifyIdentifierAttribute: "name",
 				},
 				{
-					// Glen keeps each address as the member's own, so one
+					// Tex keeps each address as the member's own, so one
 					// written in another case is the same agent.
 					Config: b.config(notifyConfig(`
   notify {
@@ -85,7 +85,7 @@ func TestAgentNotifyEmail(t *testing.T) {
 					},
 				},
 				{
-					// A list to email on nothing is kept, and Glen emails no one.
+					// A list to email on nothing is kept, and Tex emails no one.
 					Config: b.config(notifyConfig(`
   notify {
     email {

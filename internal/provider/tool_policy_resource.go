@@ -43,7 +43,7 @@ func (r *toolPolicyResource) Metadata(_ context.Context, req resource.MetadataRe
 
 func (r *toolPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "What Glen does when any agent of the org calls one function of a tool, as the tool's page in the console sets it: auto runs it, approve holds the call until a person allows it, never refuses it. Destroying the resource puts the function back to its tool's default.",
+		Description: "What Tex does when any agent of the org calls one function of a tool, as the tool's page in the console sets it: auto runs it, approve holds the call until a person allows it, never refuses it. Destroying the resource puts the function back to its tool's default.",
 		Attributes: map[string]schema.Attribute{
 			"tool": schema.StringAttribute{
 				Description:   "The tool's name, as glen_tool's name. Changing it replaces the policy.",
@@ -60,7 +60,7 @@ func (r *toolPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Required:    true,
 			},
 			"set_by": schema.StringAttribute{
-				Description: "Who set the policy Glen holds, after the last apply or refresh.",
+				Description: "Who set the policy Tex holds, after the last apply or refresh.",
 				Computed:    true,
 			},
 		},
@@ -82,7 +82,7 @@ func (r *toolPolicyResource) ValidateConfig(ctx context.Context, req resource.Va
 	}
 }
 
-// shown reads the policy Glen holds into m; false when the function has
+// shown reads the policy Tex holds into m; false when the function has
 // none set, so it has its tool's default.
 func (r *toolPolicyResource) shown(ctx context.Context, m *toolPolicyModel, diags *diag.Diagnostics) bool {
 	policies, err := r.client.ToolPolicies(ctx)
@@ -105,11 +105,11 @@ func (r *toolPolicyResource) write(ctx context.Context, m toolPolicyModel, set f
 	}
 	tool, function, policy := m.Tool.ValueString(), m.Function.ValueString(), m.Policy.ValueString()
 	if err := r.client.PutToolPolicy(ctx, tool, function, &policy); err != nil {
-		diags.AddError("Glen refused the policy of "+tool+"'s "+function, glenMessage(err))
+		diags.AddError("Tex refused the policy of "+tool+"'s "+function, glenMessage(err))
 		return
 	}
 	if !r.shown(ctx, &m, diags) {
-		diags.AddError("Reading the policy of "+tool+"'s "+function, "Glen took the policy and then showed none set.")
+		diags.AddError("Reading the policy of "+tool+"'s "+function, "Tex took the policy and then showed none set.")
 		return
 	}
 	diags.Append(set(m)...)
@@ -156,7 +156,7 @@ func (r *toolPolicyResource) Delete(ctx context.Context, req resource.DeleteRequ
 	}
 	// A tool deleted first took its policies with it: 404 is nothing to do.
 	if err := r.client.PutToolPolicy(ctx, m.Tool.ValueString(), m.Function.ValueString(), nil); err != nil && !glen.IsNotFound(err) {
-		resp.Diagnostics.AddError("Glen refused to put "+m.Tool.ValueString()+"'s "+m.Function.ValueString()+" back to its default", glenMessage(err))
+		resp.Diagnostics.AddError("Tex refused to put "+m.Tool.ValueString()+"'s "+m.Function.ValueString()+" back to its default", glenMessage(err))
 	}
 }
 

@@ -7,7 +7,7 @@ import (
 	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
 )
 
-// defaultAutoRefill is every org's until an admin changes it, as in Glen:
+// defaultAutoRefill is every org's until an admin changes it, as in Tex:
 // $20 below $5, at most $200 a month.
 var defaultAutoRefill = glen.AutoRefill{On: true, BelowCents: 500, AmountCents: 2000, CapCents: 20000}
 
@@ -20,7 +20,7 @@ func (f *fakeGlen) getBilling(w http.ResponseWriter, _ *http.Request) {
 	answer(w, map[string]any{"payments_ready": false, "auto_refill": f.autoRefill, "card_saved": false, "refill_waits": nil, "refill_failure": nil, "payments": []any{}})
 }
 
-// putAutoRefill keeps Glen's limits and words for them.
+// putAutoRefill keeps Tex's limits and words for them.
 func (f *fakeGlen) putAutoRefill(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		On          bool  `json:"on"`

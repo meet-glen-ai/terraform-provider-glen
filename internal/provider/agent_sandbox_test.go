@@ -91,8 +91,8 @@ func TestAgentEgressGlenRefusesAtPlan(t *testing.T) {
 	})
 }
 
-// glenPicksHarness checks that the state holds the harness Glen gave the
-// agent, whichever Glen it is.
+// glenPicksHarness checks that the state holds the harness Tex gave the
+// agent, whichever Tex it is.
 func (b backend) glenPicksHarness(addr, name string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		a, err := b.api.GetAgent(context.Background(), name)
@@ -157,8 +157,8 @@ func TestAgentHarnessLeftOutIsGlensChoice(t *testing.T) {
 	})
 }
 
-// The fake answers as a Glen whose harness follows the model, the rule
-// Glen takes on.
+// The fake answers as a Tex whose harness follows the model, the rule
+// Tex takes on.
 func TestAgentOnAnOpenAIModelRunsOnCodexWhereGlenSaysSo(t *testing.T) {
 	t.Parallel()
 	key := randomKey(t)

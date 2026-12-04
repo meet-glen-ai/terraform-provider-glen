@@ -35,14 +35,14 @@ func (p *glenProvider) Metadata(_ context.Context, _ provider.MetadataRequest, r
 
 func (p *glenProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages Glen agents, knowledge bases, tools and members through Glen's admin API.",
+		Description: "Manages Tex agents, knowledge bases, tools and members through Tex's admin API.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				Description: "Glen's admin listener, such as https://glen.example.com. Defaults to GLEN_URL.",
+				Description: "Tex's admin listener, such as https://glen.example.com. Defaults to GLEN_URL.",
 				Optional:    true,
 			},
 			"api_key": schema.StringAttribute{
-				Description: "A Glen admin's personal API token, made in the console's Settings, under API tokens. Defaults to GLEN_API_KEY.",
+				Description: "A Tex admin's personal API token, made in the console's Settings, under API tokens. Defaults to GLEN_API_KEY.",
 				Optional:    true,
 				Sensitive:   true,
 			},
@@ -70,7 +70,7 @@ func setting(v types.String, env string, at path.Path, diags *diag.Diagnostics) 
 		s = os.Getenv(env)
 	}
 	if s == "" {
-		diags.AddAttributeError(at, "Missing Glen setting", "Set "+at.String()+" in the provider block or "+env+" in the environment.")
+		diags.AddAttributeError(at, "Missing Tex setting", "Set "+at.String()+" in the provider block or "+env+" in the environment.")
 	}
 	return s
 }
@@ -96,7 +96,7 @@ func clientFrom(data any, diags *diag.Diagnostics) *glen.Client {
 
 func requireClient(c *glen.Client, diags *diag.Diagnostics) bool {
 	if c == nil {
-		diags.AddError("Glen provider not configured", "The provider's url or api_key is not known yet, so it cannot call Glen.")
+		diags.AddError("Tex provider not configured", "The provider's url or api_key is not known yet, so it cannot call Tex.")
 		return false
 	}
 	return true

@@ -8,7 +8,7 @@ import (
 type AgentSpec struct {
 	Agent        string `json:"agent"`
 	Instructions string `json:"instructions"`
-	// Harness is left out when empty, and Glen picks it.
+	// Harness is left out when empty, and Tex picks it.
 	Harness       string    `json:"harness,omitempty"`
 	Model         string    `json:"model"`
 	Trigger       []Trigger `json:"trigger"`
@@ -18,11 +18,11 @@ type AgentSpec struct {
 	KnowledgeBase *string   `json:"knowledge_base"`
 	// AllowedMessageSenders are the roles whose members may message the
 	// agent, allowing its held calls among those messages, besides its
-	// admins. Left out when none, as Glen writes it.
+	// admins. Left out when none, as Tex writes it.
 	AllowedMessageSenders []string `json:"allowed_message_senders,omitempty"`
-	// Notify is who Glen emails when the agent's session finishes, fails
+	// Notify is who Tex emails when the agent's session finishes, fails
 	// or needs someone, and the Slack channel its asks and held calls are
-	// posted to. Left out when unset, as Glen writes it.
+	// posted to. Left out when unset, as Tex writes it.
 	Notify *Notify `json:"notify,omitempty"`
 }
 
@@ -32,16 +32,16 @@ type Notify struct {
 }
 
 // SlackNotify posts each of the agent's asks and held calls to Channel,
-// a Slack channel's id, in the workspace the org added Glen's Slack app to,
+// a Slack channel's id, in the workspace the org added Tex's Slack app to,
 // and each session's ending On names, with its last message: finished,
-// failed. Glen leaves On out when empty.
+// failed. Tex leaves On out when empty.
 type SlackNotify struct {
 	Channel string                 `json:"channel"`
 	On      []string               `json:"on,omitempty"`
 	PostTo  map[string]SlackPostTo `json:"post_to,omitempty"`
 }
 
-// SlackPostTo is a channel the agent may post to at any time with Glen's
+// SlackPostTo is a channel the agent may post to at any time with Tex's
 // slack_post tool, under the name it is listed by, and what it is for.
 type SlackPostTo struct {
 	Channel string `json:"channel"`
@@ -75,7 +75,7 @@ type Tools struct {
 type Sandbox struct {
 	Image  *string  `json:"image"`
 	Egress []string `json:"egress"`
-	// WebSearch is left out when off, as Glen writes it.
+	// WebSearch is left out when off, as Tex writes it.
 	WebSearch bool `json:"web_search,omitempty"`
 }
 
@@ -114,7 +114,7 @@ func (s AgentSpec) Normalized() AgentSpec {
 	if len(s.AllowedMessageSenders) == 0 {
 		s.AllowedMessageSenders = nil
 	}
-	// A notify with no email and no Slack says nothing, and Glen leaves
+	// A notify with no email and no Slack says nothing, and Tex leaves
 	// it out.
 	if s.Notify != nil && s.Notify.Email == nil && s.Notify.Slack == nil {
 		s.Notify = nil
@@ -141,7 +141,7 @@ func (s AgentSpec) Normalized() AgentSpec {
 	return s
 }
 
-// Equal is whether s and o say the same agent. Glen matches
+// Equal is whether s and o say the same agent. Tex matches
 // notify.email.to to the org's members whatever the case, and keeps
 // each as the member's own address.
 func (s AgentSpec) Equal(o AgentSpec) bool {

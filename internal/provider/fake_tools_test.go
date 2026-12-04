@@ -12,7 +12,7 @@ import (
 )
 
 // fakeTool is an org's tool as the fake keeps it. The fake answers as a
-// Glen with [identity] and a console address, so connect is taken, and
+// Tex with [identity] and a console address, so connect is taken, and
 // it registers no client anywhere.
 type fakeTool struct {
 	version int64
@@ -22,7 +22,7 @@ type fakeTool struct {
 
 const toolSample = `{"url":"https://tickets.example/mcp"}`
 
-// agentRules is what Glen's /v1/validate/agent and PUT refuse of spec:
+// agentRules is what Tex's /v1/validate/agent and PUT refuse of spec:
 // the spec itself, then its tools.mcp against the org's tools. The fake
 // has no deployment MCP servers.
 func (f *fakeGlen) agentRules(s glen.AgentSpec) string {
@@ -128,7 +128,7 @@ func (f *fakeGlen) deleteTool(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "no MCP server named "+name)
 		return
 	}
-	// As Glen does, each agent that uses it is saved without it first.
+	// As Tex does, each agent that uses it is saved without it first.
 	users := []string{}
 	for agent, a := range f.agents {
 		uses := func(m glen.McpUse) bool { return m.Server == name }
@@ -150,7 +150,7 @@ func (f *fakeGlen) deleteTool(w http.ResponseWriter, r *http.Request) {
 	answer(w, map[string]any{"agents_changed": users})
 }
 
-// lastFour is what Glen shows of a value: its last four characters, of
+// lastFour is what Tex shows of a value: its last four characters, of
 // one of 20 or more.
 func lastFour(v string) *string {
 	if len(v) < 20 {
@@ -259,18 +259,18 @@ func (f *fakeGlen) deleteModelKey(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// toolProblems is what Glen's admin API refuses of a tool's spec.
+// toolProblems is what Tex's admin API refuses of a tool's spec.
 func toolProblems(s glen.ToolSpec) []string {
 	var out []string
 	if !validToolName(s.Name) {
-		out = append(out, fmt.Sprintf("MCP server name %q must be kebab-case and not glen", s.Name))
+		out = append(out, fmt.Sprintf("MCP server name %q must be kebab-case and not tex or glen", s.Name))
 	}
 	if c := s.CLI; c != nil {
 		if s.URL != nil || s.Sample != nil {
 			out = append(out, "a tool is an MCP server at a url, a sample, or a CLI's service, not two of them")
 		}
 		if len(c.Hosts) == 0 {
-			out = append(out, "cli.hosts is empty: the hosts Glen adds the credential to, such as api.github.com")
+			out = append(out, "cli.hosts is empty: the hosts Tex adds the credential to, such as api.github.com")
 		}
 		for _, h := range c.Hosts {
 			if why := hostProblem(h.Host); why != "" {
@@ -285,7 +285,7 @@ func toolProblems(s glen.ToolSpec) []string {
 			if name == "" || strings.ToUpper(name) != name || value == "" {
 				out = append(out, fmt.Sprintf("cli.env %q must be a variable name in capitals with a stand-in value that is not empty", name))
 			} else if reserved {
-				out = append(out, fmt.Sprintf("cli.env %q is a variable Glen or the sandbox sets; a stand-in is for a client's own token variable, such as GH_TOKEN", name))
+				out = append(out, fmt.Sprintf("cli.env %q is a variable Tex or the sandbox sets; a stand-in is for a client's own token variable, such as GH_TOKEN", name))
 			}
 		}
 		onlyAWS := len(c.Hosts) > 0
@@ -297,9 +297,9 @@ func toolProblems(s glen.ToolSpec) []string {
 			out = append(out, "every host of this CLI's service is signed with its AWS role, so nobody signs in; leave connect out")
 		case onlyAWS:
 		case s.Connect == nil:
-			out = append(out, "connect is missing: the sign-in whose token Glen adds for the CLI")
+			out = append(out, "connect is missing: the sign-in whose token Tex adds for the CLI")
 		case s.Connect.Provider == nil:
-			out = append(out, "a CLI's service has no sign-in Glen can set up itself: name an Identity OAuth2 provider in connect.provider")
+			out = append(out, "a CLI's service has no sign-in Tex can set up itself: name an Identity OAuth2 provider in connect.provider")
 		}
 	} else {
 		switch {
@@ -310,7 +310,7 @@ func toolProblems(s glen.ToolSpec) []string {
 		case s.URL != nil && !strings.HasPrefix(*s.URL, "http://") && !strings.HasPrefix(*s.URL, "https://"):
 			out = append(out, fmt.Sprintf("url %q must be an http or https URL", *s.URL))
 		case s.Sample != nil && *s.Sample != "meetings":
-			out = append(out, fmt.Sprintf("sample %q is not one Glen has; it has meetings", *s.Sample))
+			out = append(out, fmt.Sprintf("sample %q is not one Tex has; it has meetings", *s.Sample))
 		}
 	}
 	if c := s.Credential; c != nil {
@@ -332,9 +332,9 @@ func toolProblems(s glen.ToolSpec) []string {
 			out = append(out, "a sample needs no sign-in; leave connect out")
 		}
 		if p := c.Provider; p != nil && strings.TrimSpace(*p) == "" {
-			out = append(out, "connect.provider is empty: name an Identity OAuth2 provider, or leave it out for Glen to make one")
+			out = append(out, "connect.provider is empty: name an Identity OAuth2 provider, or leave it out for Tex to make one")
 		} else if p != nil && strings.HasPrefix(*p, "glen-") {
-			out = append(out, fmt.Sprintf(`connect.provider %q begins with "glen-", which only the providers Glen makes do; name a provider made outside Glen, or leave it out for Glen to make one`, *p))
+			out = append(out, fmt.Sprintf(`connect.provider %q begins with "glen-", which only the providers Tex makes do; name a provider made outside Tex, or leave it out for Tex to make one`, *p))
 		}
 		if slices.ContainsFunc(c.Scopes, func(s string) bool { return s == "" || strings.ContainsAny(s, " \t\n") }) {
 			out = append(out, "connect.scopes holds an empty scope or one with a space")

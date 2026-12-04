@@ -6,7 +6,7 @@ import (
 )
 
 // AutoRefill is the org's auto refill, in cents: when the balance falls
-// below BelowCents, Glen pays AmountCents with the saved card, at most
+// below BelowCents, Tex pays AmountCents with the saved card, at most
 // CapCents in a calendar month (UTC).
 type AutoRefill struct {
 	On          bool    `json:"on"`
@@ -28,7 +28,7 @@ func (c *Client) GetBilling(ctx context.Context) (Billing, error) {
 	return b, err
 }
 
-// PutAutoRefill sets the org's auto refill. Glen refuses amounts outside
+// PutAutoRefill sets the org's auto refill. Tex refuses amounts outside
 // its limits, in words for an admin.
 func (c *Client) PutAutoRefill(ctx context.Context, a AutoRefill) error {
 	body := map[string]any{"on": a.On, "below_cents": a.BelowCents, "amount_cents": a.AmountCents, "cap_cents": a.CapCents}

@@ -49,10 +49,10 @@ func (r *autoRefillResource) Metadata(_ context.Context, req resource.MetadataRe
 
 func (r *autoRefillResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "The org's auto refill, as the console's Billing page sets it: when credit falls below below_cents, Glen pays amount_cents with the card saved at the last top-up, at most cap_cents in a calendar month (UTC). An org has one, so declare at most one. The provider's token must be an admin's. Destroying it leaves the org's auto refill as it is.",
+		Description: "The org's auto refill, as the console's Billing page sets it: when credit falls below below_cents, Tex pays amount_cents with the card saved at the last top-up, at most cap_cents in a calendar month (UTC). An org has one, so declare at most one. The provider's token must be an admin's. Destroying it leaves the org's auto refill as it is.",
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
-				Description: "Whether Glen refills the org's credit.",
+				Description: "Whether Tex refills the org's credit.",
 				Required:    true,
 			},
 			"below_cents": schema.Int64Attribute{
@@ -89,7 +89,7 @@ func (r *autoRefillResource) Configure(_ context.Context, req resource.Configure
 	r.client = clientFrom(req.ProviderData, &resp.Diagnostics)
 }
 
-// read sets state to the org's auto refill as Glen answers it.
+// read sets state to the org's auto refill as Tex answers it.
 func (r *autoRefillResource) read(ctx context.Context, state *tfsdk.State, diags *diag.Diagnostics) {
 	b, err := r.client.GetBilling(ctx)
 	if err != nil {
@@ -107,7 +107,7 @@ func (r *autoRefillResource) write(ctx context.Context, plan tfsdk.Plan, state *
 	}
 	a := glen.AutoRefill{On: m.Enabled.ValueBool(), BelowCents: m.BelowCents.ValueInt64(), AmountCents: m.AmountCents.ValueInt64(), CapCents: m.CapCents.ValueInt64()}
 	if err := r.client.PutAutoRefill(ctx, a); err != nil {
-		diags.AddError("Glen refused the auto refill", glenMessage(err))
+		diags.AddError("Tex refused the auto refill", glenMessage(err))
 		return
 	}
 	r.read(ctx, state, diags)
@@ -128,7 +128,7 @@ func (r *autoRefillResource) Read(ctx context.Context, _ resource.ReadRequest, r
 }
 
 // Delete leaves the org's auto refill as it is: turning it off or back to
-// Glen's defaults would change what the org pays, which only an apply that
+// Tex's defaults would change what the org pays, which only an apply that
 // says so should do.
 func (r *autoRefillResource) Delete(context.Context, resource.DeleteRequest, *resource.DeleteResponse) {
 }

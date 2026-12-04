@@ -29,7 +29,7 @@ func nothingHolds(values ...string) resource.TestCheckFunc {
 	}
 }
 
-// credentialIs checks Glen shows tool's credential set, ending in last4.
+// credentialIs checks Tex shows tool's credential set, ending in last4.
 func (b backend) credentialIs(tool, last4 string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		got, err := b.api.GetToolCredential(context.Background(), tool)
@@ -44,7 +44,7 @@ func (b backend) credentialIs(tool, last4 string) resource.TestCheckFunc {
 }
 
 // secretsOf is what the backend's vault holds whose name ends with
-// suffix: the fake's own values, or the real Glen's fake Secrets Manager.
+// suffix: the fake's own values, or the real Tex's fake Secrets Manager.
 func (b backend) secretsOf(suffix string) map[string]string {
 	if !b.real {
 		v, _ := fakes.Load(b.url)
@@ -114,7 +114,7 @@ func TestToolCredentialIsWrittenToGlenAndNeverToState(t *testing.T) {
 					Check: resource.ComposeTestCheckFunc(b.glenHasTool(datadog, 1), b.credentialIs("datadog", "0002"), nothingHolds(first, second)),
 				},
 				{
-					// Without the block, the record names no credential, and Glen drops the value.
+					// Without the block, the record names no credential, and Tex drops the value.
 					Config: b.config(`
 resource "glen_tool" "datadog" {
   name = "datadog"
@@ -147,7 +147,7 @@ func TestToolCredentialMovesOnlyWithANewValue(t *testing.T) {
 			Steps: []resource.TestStep{
 				{Config: b.config(datadogAt("https://mcp.datadoghq.com/mcp", first, 1)), Check: b.credentialIs("datadog", "0001")},
 				{
-					// Glen sends a value only where it was set for.
+					// Tex sends a value only where it was set for.
 					Config:      b.config(datadogAt(there, first, 1)),
 					ExpectError: saying("remove the credential, change the tool, then set the credential again"),
 				},
@@ -168,7 +168,7 @@ func TestToolCredentialIsRefusedWhereGlenWouldRefuseIt(t *testing.T) {
 	b := newBackend(startFake(t, "k"), "k", false)
 	for _, c := range []struct{ config, msg string }{
 		{`credential_wo = "dd-secret-0001"`, "add a credential block naming its kind"},
-		{"credential {\n  kind = \"oauth\"\n}", `credential.kind "oauth" is not one Glen has`},
+		{"credential {\n  kind = \"oauth\"\n}", `credential.kind "oauth" is not one Tex has`},
 		{"credential {\n  kind      = \"api-key\"\n  client_id = \"glen\"\n}", "client_id is a service credential's"},
 		{"credential {\n  kind   = \"service\"\n  header = \"DD-API-KEY\"\n}", "leave header out"},
 		{"credential {\n  kind = \"service\"\n}", "A service credential needs token_url"},
@@ -243,6 +243,6 @@ func TestModelKeyNamesAProviderGlenHas(t *testing.T) {
 	b.test(t, resource.TestCase{Steps: []resource.TestStep{{
 		Config:      b.config("resource \"glen_model_key\" \"x\" {\n  model_provider = \"gemini\"\n  key_wo = \"k-0000-0000\"\n}\n"),
 		PlanOnly:    true,
-		ExpectError: saying(`provider "gemini" is not one Glen has a key for`),
+		ExpectError: saying(`provider "gemini" is not one Tex has a key for`),
 	}}})
 }
