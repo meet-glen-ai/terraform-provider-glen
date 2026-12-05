@@ -7,12 +7,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type fakeFeed struct {
 	version int64
-	spec    glen.FeedSpec
+	spec    tex.FeedSpec
 	deleted bool
 }
 
@@ -34,7 +34,7 @@ func (f *fakeGlen) getFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fd := f.feeds[name]
-	answer(w, glen.Feed{Version: fd.version, Spec: fd.spec})
+	answer(w, tex.Feed{Version: fd.version, Spec: fd.spec})
 }
 
 // putFeed answers as Tex does: defaults for poll_secs and baseline, and
@@ -54,7 +54,7 @@ func (f *fakeGlen) putFeed(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := r.PathValue("name")
-	spec := glen.FeedSpec{Name: name, PollSecs: 3600, Baseline: true}
+	spec := tex.FeedSpec{Name: name, PollSecs: 3600, Baseline: true}
 	if body.Name != nil {
 		spec.Name = *body.Name
 	}
@@ -99,7 +99,7 @@ func (f *fakeGlen) putFeed(w http.ResponseWriter, r *http.Request) {
 		fd.version++
 		fd.spec, fd.deleted = spec, false
 	}
-	answer(w, glen.Feed{Version: fd.version, Spec: fd.spec})
+	answer(w, tex.Feed{Version: fd.version, Spec: fd.spec})
 }
 
 func (f *fakeGlen) deleteFeed(w http.ResponseWriter, r *http.Request) {

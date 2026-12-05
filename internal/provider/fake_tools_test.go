@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // fakeTool is an org's tool as the fake keeps it. The fake answers as a
@@ -16,7 +16,7 @@ import (
 // it registers no client anywhere.
 type fakeTool struct {
 	version int64
-	spec    glen.ToolSpec
+	spec    tex.ToolSpec
 	deleted bool
 }
 
@@ -25,12 +25,12 @@ const toolSample = `{"url":"https://tickets.example/mcp"}`
 // agentRules is what Tex's /v1/validate/agent and PUT refuse of spec:
 // the spec itself, then its tools.mcp against the org's tools. The fake
 // has no deployment MCP servers.
-func (f *fakeGlen) agentRules(s glen.AgentSpec) string {
+func (f *fakeGlen) agentRules(s tex.AgentSpec) string {
 	if msg := glenAgentRules(s); msg != "" {
 		return msg
 	}
 	for i, m := range s.Tools.MCP {
-		if !validToolName(m.Server) || slices.ContainsFunc(s.Tools.MCP[:i], func(o glen.McpUse) bool { return o.Server == m.Server }) {
+		if !validToolName(m.Server) || slices.ContainsFunc(s.Tools.MCP[:i], func(o tex.McpUse) bool { return o.Server == m.Server }) {
 			return fmt.Sprintf("tools.mcp %q must be a kebab-case server name, other than glen, named once", m.Server)
 		}
 	}
@@ -68,7 +68,7 @@ func (f *fakeGlen) getTool(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "no MCP server named "+name)
 		return
 	}
-	answer(w, glen.Tool{Version: t.version, Spec: t.spec})
+	answer(w, tex.Tool{Version: t.version, Spec: t.spec})
 }
 
 func (f *fakeGlen) putTool(w http.ResponseWriter, r *http.Request) {
@@ -78,7 +78,7 @@ func (f *fakeGlen) putTool(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	var spec glen.ToolSpec
+	var spec tex.ToolSpec
 	if err := strictJSON(body, &spec); err != nil {
 		fail(w, http.StatusBadRequest, "invalid MCP server spec: "+err.Error())
 		return
@@ -118,7 +118,7 @@ func (f *fakeGlen) putTool(w http.ResponseWriter, r *http.Request) {
 		t.version++
 		t.spec, t.deleted = spec, false
 	}
-	answer(w, glen.Tool{Version: t.version, Spec: t.spec})
+	answer(w, tex.Tool{Version: t.version, Spec: t.spec})
 }
 
 func (f *fakeGlen) deleteTool(w http.ResponseWriter, r *http.Request) {
@@ -131,7 +131,7 @@ func (f *fakeGlen) deleteTool(w http.ResponseWriter, r *http.Request) {
 	// As Tex does, each agent that uses it is saved without it first.
 	users := []string{}
 	for agent, a := range f.agents {
-		uses := func(m glen.McpUse) bool { return m.Server == name }
+		uses := func(m tex.McpUse) bool { return m.Server == name }
 		if !a.deleted && slices.ContainsFunc(a.spec.Tools.MCP, uses) {
 			a.spec.Tools.MCP = slices.DeleteFunc(a.spec.Tools.MCP, uses)
 			a.version++
@@ -181,7 +181,7 @@ func (f *fakeGlen) getCredential(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
-	shown := glen.CredentialShown{Settable: true, Kind: t.spec.Credential.Kind}
+	shown := tex.CredentialShown{Settable: true, Kind: t.spec.Credential.Kind}
 	if v, ok := f.credentials[name]; ok {
 		by := "terraform-admin@example.com"
 		shown.Set, shown.SetBy, shown.Last4 = true, &by, lastFour(v)
@@ -220,12 +220,12 @@ func (f *fakeGlen) deleteCredential(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *fakeGlen) getModelKeys(w http.ResponseWriter, _ *http.Request) {
-	keys := map[string]glen.ModelKey{}
+	keys := map[string]tex.ModelKey{}
 	for _, p := range []string{"anthropic", "openai"} {
-		k := glen.ModelKey{}
+		k := tex.ModelKey{}
 		if v, ok := f.modelKeys[p]; ok {
 			in, by, last4 := "vault", "terraform-admin@example.com", v[len(v)-4:]
-			k = glen.ModelKey{Set: true, In: &in, SetBy: &by, Last4: &last4}
+			k = tex.ModelKey{Set: true, In: &in, SetBy: &by, Last4: &last4}
 		}
 		keys[p] = k
 	}
@@ -260,7 +260,7 @@ func (f *fakeGlen) deleteModelKey(w http.ResponseWriter, r *http.Request) {
 }
 
 // toolProblems is what Tex's admin API refuses of a tool's spec.
-func toolProblems(s glen.ToolSpec) []string {
+func toolProblems(s tex.ToolSpec) []string {
 	var out []string
 	if !validToolName(s.Name) {
 		out = append(out, fmt.Sprintf("MCP server name %q must be kebab-case and not tex or glen", s.Name))

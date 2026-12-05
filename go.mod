@@ -1,4 +1,4 @@
-module github.com/meet-glen-ai/terraform-provider-glen
+module github.com/try-tex-ai/terraform-provider-tex
 
 go 1.25.8
 

@@ -1,6 +1,6 @@
 # A tag v* builds and publishes a release the Terraform registry takes.
 # The registry reads the release from GitHub; its checksums are signed
-# with the key whose public half the registry holds for meet-glen-ai.
+# with the key whose public half the registry holds for try-tex-ai.
 name: Release
 
 on:

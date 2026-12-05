@@ -13,14 +13,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const triageAddr = "glen_agent.triage"
+const triageAddr = "tex_agent.triage"
 
 func triageConfig(model, instructions string) string {
 	return fmt.Sprintf(`
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = %q
   model        = %q
@@ -50,23 +50,23 @@ resource "glen_agent" "triage" {
 
 func ptr[T any](v T) *T { return &v }
 
-func triageSpec(model, instructions string) glen.AgentSpec {
-	return glen.AgentSpec{
+func triageSpec(model, instructions string) tex.AgentSpec {
+	return tex.AgentSpec{
 		Agent:        "alert-triage",
 		Instructions: instructions,
 		Harness:      "claude-code",
 		Model:        model,
-		Trigger: []glen.Trigger{
+		Trigger: []tex.Trigger{
 			{Schedule: ptr("0 */6 * * *")},
 			{Feed: ptr("cisa-kev")},
 			{Webhook: ptr("github:pull_request")},
 		},
-		Sandbox: glen.Sandbox{Image: ptr("glen-sandbox:1")},
-		Budget:  glen.Budget{TokensPerSession: ptr(int64(100000)), SessionsPerDay: ptr(int64(200)), MaxTurns: ptr(int64(30))},
+		Sandbox: tex.Sandbox{Image: ptr("glen-sandbox:1")},
+		Budget:  tex.Budget{TokensPerSession: ptr(int64(100000)), SessionsPerDay: ptr(int64(200)), MaxTurns: ptr(int64(30))},
 	}
 }
 
-func (b backend) glenHas(want glen.AgentSpec, version int64) resource.TestCheckFunc {
+func (b backend) glenHas(want tex.AgentSpec, version int64) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		got, err := b.api.GetAgent(context.Background(), want.Agent)
 		if err != nil {
@@ -84,7 +84,7 @@ func (b backend) glenHas(want glen.AgentSpec, version int64) resource.TestCheckF
 
 func (b backend) agentGone(name string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		if _, err := b.api.GetAgent(context.Background(), name); !glen.IsNotFound(err) {
+		if _, err := b.api.GetAgent(context.Background(), name); !tex.IsNotFound(err) {
 			return fmt.Errorf("agent %s: want 404, got %v", name, err)
 		}
 		return nil
@@ -132,17 +132,17 @@ func TestAgentLeftOutSettingsSendGlensDefaults(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_agent" "min" {
+resource "tex_agent" "min" {
   name         = "minimal"
   instructions = "Do the thing.\n"
   model        = "claude-opus-5-5"
 }
 `),
-				Check: b.glenHas(glen.AgentSpec{
+				Check: b.glenHas(tex.AgentSpec{
 					Agent: "minimal", Instructions: "Do the thing.\n", Harness: "claude-code", Model: "claude-opus-5-5",
 				}, 1),
 			}, {
-				ResourceName:                         "glen_agent.min",
+				ResourceName:                         "tex_agent.min",
 				ImportState:                          true,
 				ImportStateId:                        "minimal",
 				ImportStateVerify:                    true,
@@ -158,7 +158,7 @@ func TestAgentEmptyListsMatchLeftOutLists(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_agent" "empty" {
+resource "tex_agent" "empty" {
   name         = "empty-lists"
   instructions = "Do the thing.\n"
   model        = "claude-opus-5-5"
@@ -167,7 +167,7 @@ resource "glen_agent" "empty" {
   }
 }
 `),
-				Check: b.glenHas(glen.AgentSpec{
+				Check: b.glenHas(tex.AgentSpec{
 					Agent: "empty-lists", Instructions: "Do the thing.\n", Harness: "claude-code", Model: "claude-opus-5-5",
 				}, 1),
 			}},
@@ -218,7 +218,7 @@ func TestAgentGlenRefusesAtPlan(t *testing.T) {
 			CheckDestroy: b.agentGone("bad-cron"),
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_agent" "bad" {
+resource "tex_agent" "bad" {
   name         = "bad-cron"
   instructions = "x"
   model        = "claude-opus-5-5"
@@ -240,7 +240,7 @@ func TestAgentTriggerSetsExactlyOneKind(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_agent" "two" {
+resource "tex_agent" "two" {
   name         = "two-kinds"
   instructions = "x"
   model        = "claude-opus-5-5"

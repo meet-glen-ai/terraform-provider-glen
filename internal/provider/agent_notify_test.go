@@ -7,14 +7,14 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const pagerAddr = "glen_agent.pager"
+const pagerAddr = "tex_agent.pager"
 
 func notifyConfig(notify string) string {
 	return fmt.Sprintf(`
-resource "glen_agent" "pager" {
+resource "tex_agent" "pager" {
   name         = "pager"
   instructions = "Page on real alerts.\n"
   model        = "claude-opus-5-5"
@@ -22,12 +22,12 @@ resource "glen_agent" "pager" {
 `, notify)
 }
 
-func pagerSpec(notify *glen.Notify) glen.AgentSpec {
-	return glen.AgentSpec{Agent: "pager", Instructions: "Page on real alerts.\n", Harness: "claude-code", Model: "claude-opus-5-5", Notify: notify}
+func pagerSpec(notify *tex.Notify) tex.AgentSpec {
+	return tex.AgentSpec{Agent: "pager", Instructions: "Page on real alerts.\n", Harness: "claude-code", Model: "claude-opus-5-5", Notify: notify}
 }
 
-func emailNotify(to []string, on ...string) *glen.Notify {
-	return &glen.Notify{Email: &glen.EmailNotify{To: to, On: on}}
+func emailNotify(to []string, on ...string) *tex.Notify {
+	return &tex.Notify{Email: &tex.EmailNotify{To: to, On: on}}
 }
 
 func TestAgentNotifyEmail(t *testing.T) {
@@ -207,7 +207,7 @@ func TestAgentNotifySlack(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(notifyConfig(slack)),
-					Check:  b.glenHas(pagerSpec(&glen.Notify{Slack: &glen.SlackNotify{Channel: "C0123ABCD"}}), 1),
+					Check:  b.glenHas(pagerSpec(&tex.Notify{Slack: &tex.SlackNotify{Channel: "C0123ABCD"}}), 1),
 				},
 				{
 					ResourceName:                         pagerAddr,
@@ -218,9 +218,9 @@ func TestAgentNotifySlack(t *testing.T) {
 				},
 				{
 					Config: b.config(notifyConfig(both)),
-					Check: b.glenHas(pagerSpec(&glen.Notify{
-						Email: &glen.EmailNotify{To: []string{"ann@tf.example"}, On: []string{"needs_you"}},
-						Slack: &glen.SlackNotify{Channel: "G0123ABCD", On: []string{"finished", "failed"}, PostTo: map[string]glen.SlackPostTo{
+					Check: b.glenHas(pagerSpec(&tex.Notify{
+						Email: &tex.EmailNotify{To: []string{"ann@tf.example"}, On: []string{"needs_you"}},
+						Slack: &tex.SlackNotify{Channel: "G0123ABCD", On: []string{"finished", "failed"}, PostTo: map[string]tex.SlackPostTo{
 							"security": {Channel: "C0SEC12345", About: "security incidents"},
 							"sre":      {Channel: "C0SRE12345", About: "production uptime"},
 						}},

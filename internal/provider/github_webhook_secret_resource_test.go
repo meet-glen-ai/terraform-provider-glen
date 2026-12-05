@@ -24,7 +24,7 @@ func (b backend) glenHasWebhookSecret(want bool) resource.TestCheckFunc {
 
 func webhookConfig(secret string, version int) string {
 	return fmt.Sprintf(`
-resource "glen_github_webhook_secret" "org" {
+resource "tex_github_webhook_secret" "org" {
   secret_wo         = %q
   secret_wo_version = %d
 }
@@ -41,9 +41,9 @@ func TestGitHubWebhookSecretIsSetRotatedAndRemovedOnDestroy(t *testing.T) {
 					Config: b.config(webhookConfig("first-webhook-secret-0001", 1)),
 					Check: resource.ComposeTestCheckFunc(
 						b.glenHasWebhookSecret(true),
-						resource.TestMatchResourceAttr("glen_github_webhook_secret.org", "path", saying("/webhooks/github/")),
-						resource.TestCheckResourceAttrSet("glen_github_webhook_secret.org", "set_by"),
-						resource.TestCheckNoResourceAttr("glen_github_webhook_secret.org", "secret_wo"),
+						resource.TestMatchResourceAttr("tex_github_webhook_secret.org", "path", saying("/webhooks/github/")),
+						resource.TestCheckResourceAttrSet("tex_github_webhook_secret.org", "set_by"),
+						resource.TestCheckNoResourceAttr("tex_github_webhook_secret.org", "secret_wo"),
 					),
 				},
 				{

@@ -2,7 +2,7 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type agentModel struct {
@@ -71,8 +71,8 @@ type emailNotifyModel struct {
 
 // spec is the agent JSON m says. A harness that is unset, or unknown
 // until Tex answers, is left out, and Tex picks it.
-func (m agentModel) spec() glen.AgentSpec {
-	s := glen.AgentSpec{
+func (m agentModel) spec() tex.AgentSpec {
+	s := tex.AgentSpec{
 		Agent:                 m.Name.ValueString(),
 		Instructions:          m.Instructions.ValueString(),
 		Harness:               m.Harness.ValueString(),
@@ -81,7 +81,7 @@ func (m agentModel) spec() glen.AgentSpec {
 		AllowedMessageSenders: m.AllowedMessageSenders,
 	}
 	for _, t := range m.Trigger {
-		s.Trigger = append(s.Trigger, glen.Trigger{
+		s.Trigger = append(s.Trigger, tex.Trigger{
 			Schedule: t.Schedule.ValueStringPointer(),
 			Feed:     t.Feed.ValueStringPointer(),
 			Webhook:  t.Webhook.ValueStringPointer(),
@@ -89,31 +89,31 @@ func (m agentModel) spec() glen.AgentSpec {
 	}
 	if m.Tools != nil {
 		for _, u := range m.Tools.MCP {
-			s.Tools.MCP = append(s.Tools.MCP, glen.McpUse{Server: u.Server.ValueString(), As: u.As.ValueString(), Policies: u.Policies})
+			s.Tools.MCP = append(s.Tools.MCP, tex.McpUse{Server: u.Server.ValueString(), As: u.As.ValueString(), Policies: u.Policies})
 		}
 	}
 	if m.Sandbox != nil {
-		s.Sandbox = glen.Sandbox{Image: m.Sandbox.Image.ValueStringPointer(), Egress: m.Sandbox.Egress, WebSearch: m.Sandbox.WebSearch.ValueBool()}
+		s.Sandbox = tex.Sandbox{Image: m.Sandbox.Image.ValueStringPointer(), Egress: m.Sandbox.Egress, WebSearch: m.Sandbox.WebSearch.ValueBool()}
 	}
 	if m.Budget != nil {
-		s.Budget = glen.Budget{
+		s.Budget = tex.Budget{
 			TokensPerSession: m.Budget.TokensPerSession.ValueInt64Pointer(),
 			SessionsPerDay:   m.Budget.SessionsPerDay.ValueInt64Pointer(),
 			MaxTurns:         m.Budget.MaxTurns.ValueInt64Pointer(),
 		}
 	}
 	if m.Notify != nil {
-		n := glen.Notify{}
+		n := tex.Notify{}
 		if m.Notify.Email != nil {
-			n.Email = &glen.EmailNotify{To: m.Notify.Email.To, On: m.Notify.Email.On}
+			n.Email = &tex.EmailNotify{To: m.Notify.Email.To, On: m.Notify.Email.On}
 		}
 		if m.Notify.Slack != nil && !m.Notify.Slack.Channel.IsNull() {
-			n.Slack = &glen.SlackNotify{Channel: m.Notify.Slack.Channel.ValueString(), On: m.Notify.Slack.On}
+			n.Slack = &tex.SlackNotify{Channel: m.Notify.Slack.Channel.ValueString(), On: m.Notify.Slack.On}
 			for name, p := range m.Notify.Slack.PostTo {
 				if n.Slack.PostTo == nil {
-					n.Slack.PostTo = map[string]glen.SlackPostTo{}
+					n.Slack.PostTo = map[string]tex.SlackPostTo{}
 				}
-				n.Slack.PostTo[name] = glen.SlackPostTo{Channel: p.Channel.ValueString(), About: p.About.ValueString()}
+				n.Slack.PostTo[name] = tex.SlackPostTo{Channel: p.Channel.ValueString(), About: p.About.ValueString()}
 			}
 		}
 		s.Notify = &n
@@ -123,7 +123,7 @@ func (m agentModel) spec() glen.AgentSpec {
 
 // canonicalModel is a as a configuration that says no more than it must
 // would read: empty lists, web search off and empty blocks are unset.
-func canonicalModel(a glen.Agent) agentModel {
+func canonicalModel(a tex.Agent) agentModel {
 	s := a.Spec
 	m := agentModel{
 		Name:                  types.StringValue(s.Agent),
@@ -183,7 +183,7 @@ func canonicalModel(a glen.Agent) agentModel {
 }
 
 // refreshed keeps m, as written, while Tex holds the spec it says.
-func (m agentModel) refreshed(a glen.Agent) agentModel {
+func (m agentModel) refreshed(a tex.Agent) agentModel {
 	if m.spec().Equal(a.Spec) {
 		m.Version = types.Int64Value(a.Version)
 		return m

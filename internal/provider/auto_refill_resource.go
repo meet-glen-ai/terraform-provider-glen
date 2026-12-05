@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type autoRefillModel struct {
@@ -21,7 +21,7 @@ type autoRefillModel struct {
 	ChangedAt   types.String `tfsdk:"changed_at"`
 }
 
-func autoRefillModelOf(a glen.AutoRefill) autoRefillModel {
+func autoRefillModelOf(a tex.AutoRefill) autoRefillModel {
 	return autoRefillModel{
 		Enabled:     types.BoolValue(a.On),
 		BelowCents:  types.Int64Value(a.BelowCents),
@@ -33,7 +33,7 @@ func autoRefillModelOf(a glen.AutoRefill) autoRefillModel {
 }
 
 type autoRefillResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -105,7 +105,7 @@ func (r *autoRefillResource) write(ctx context.Context, plan tfsdk.Plan, state *
 	if diags.HasError() || !requireClient(r.client, diags) {
 		return
 	}
-	a := glen.AutoRefill{On: m.Enabled.ValueBool(), BelowCents: m.BelowCents.ValueInt64(), AmountCents: m.AmountCents.ValueInt64(), CapCents: m.CapCents.ValueInt64()}
+	a := tex.AutoRefill{On: m.Enabled.ValueBool(), BelowCents: m.BelowCents.ValueInt64(), AmountCents: m.AmountCents.ValueInt64(), CapCents: m.CapCents.ValueInt64()}
 	if err := r.client.PutAutoRefill(ctx, a); err != nil {
 		diags.AddError("Tex refused the auto refill", glenMessage(err))
 		return

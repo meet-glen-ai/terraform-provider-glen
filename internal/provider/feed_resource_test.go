@@ -13,16 +13,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const zeroWireAddr = "glen_feed.zero_wire"
+const zeroWireAddr = "tex_feed.zero_wire"
 
 // zeroWireConfig leaves poll_secs and baseline out when extra is empty,
 // so Tex's defaults apply.
 func zeroWireConfig(extra string) string {
 	return fmt.Sprintf(`
-resource "glen_feed" "zero_wire" {
+resource "tex_feed" "zero_wire" {
   name   = "zero-wire"
   format = "rss"
   url    = "https://radar.example/zero-wire/feed"
@@ -32,18 +32,18 @@ resource "glen_feed" "zero_wire" {
 }
 
 const intelOnZeroWire = `
-resource "glen_agent" "intel" {
+resource "tex_agent" "intel" {
   name         = "intel"
   instructions = "Triage the briefing.\n"
   model        = "claude-opus-5-5"
 
   trigger {
-    feed = glen_feed.zero_wire.name
+    feed = tex_feed.zero_wire.name
   }
 }
 `
 
-func (b backend) glenHasFeed(want glen.FeedSpec, version int64) resource.TestCheckFunc {
+func (b backend) glenHasFeed(want tex.FeedSpec, version int64) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		got, err := b.api.GetFeed(context.Background(), want.Name)
 		if err != nil {
@@ -68,7 +68,7 @@ func (b backend) feedInUse(name, agent string) resource.TestCheckFunc {
 }
 
 func (b backend) feedAndIntelGone(*terraform.State) error {
-	if _, err := b.api.GetFeed(context.Background(), "zero-wire"); !glen.IsNotFound(err) {
+	if _, err := b.api.GetFeed(context.Background(), "zero-wire"); !tex.IsNotFound(err) {
 		return fmt.Errorf("feed zero-wire: want 404, got %v", err)
 	}
 	return b.agentGone("intel")(nil)
@@ -77,7 +77,7 @@ func (b backend) feedAndIntelGone(*terraform.State) error {
 func TestFeedAndItsAgentCreateUpdateImportDestroy(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
-		spec := glen.FeedSpec{Name: "zero-wire", Format: "rss", URL: "https://radar.example/zero-wire/feed", PollSecs: 3600, Baseline: true}
+		spec := tex.FeedSpec{Name: "zero-wire", Format: "rss", URL: "https://radar.example/zero-wire/feed", PollSecs: 3600, Baseline: true}
 		later := spec
 		later.PollSecs, later.Baseline = 900, false
 		b.test(t, resource.TestCase{
@@ -100,7 +100,7 @@ func TestFeedAndItsAgentCreateUpdateImportDestroy(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction(zeroWireAddr, plancheck.ResourceActionUpdate),
-							plancheck.ExpectResourceAction("glen_agent.intel", plancheck.ResourceActionNoop),
+							plancheck.ExpectResourceAction("tex_agent.intel", plancheck.ResourceActionNoop),
 						},
 					},
 					Check: b.glenHasFeed(later, 2),
@@ -124,7 +124,7 @@ func TestAFeedGlenRefusesFailsTheApplyInGlensWords(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(`
-resource "glen_feed" "inside" {
+resource "tex_feed" "inside" {
   name   = "inside"
   format = "rss"
   url    = "http://radar.example/feed"

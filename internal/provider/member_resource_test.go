@@ -12,12 +12,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 func memberConfig(name, email, role string) string {
 	return fmt.Sprintf(`
-resource "glen_member" %q {
+resource "tex_member" %q {
   email = %q
   role  = %q
 }
@@ -39,7 +39,7 @@ func (b backend) glenHasMember(email, role, state string) resource.TestCheckFunc
 
 func (b backend) memberGone(email string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		if _, err := b.api.GetMember(context.Background(), email); !glen.IsNotFound(err) {
+		if _, err := b.api.GetMember(context.Background(), email); !tex.IsNotFound(err) {
 			return fmt.Errorf("member %s: want 404, got %v", email, err)
 		}
 		return nil
@@ -56,7 +56,7 @@ func TestMemberImportRoleChangeDestroy(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config:             b.config(memberConfig("ben", "ben@tf.example", "member")),
-					ResourceName:       "glen_member.ben",
+					ResourceName:       "tex_member.ben",
 					ImportState:        true,
 					ImportStateId:      "ben@tf.example",
 					ImportStatePersist: true,
@@ -64,15 +64,15 @@ func TestMemberImportRoleChangeDestroy(t *testing.T) {
 				{
 					Config: b.config(memberConfig("ben", "ben@tf.example", "admin")),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
-						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("glen_member.ben", plancheck.ResourceActionUpdate)},
+						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("tex_member.ben", plancheck.ResourceActionUpdate)},
 					},
 					Check: b.glenHasMember("ben@tf.example", "admin", "active"),
 					ConfigStateChecks: []statecheck.StateCheck{
-						statecheck.ExpectKnownValue("glen_member.ben", tfjsonpath.New("state"), knownvalue.StringExact("active")),
+						statecheck.ExpectKnownValue("tex_member.ben", tfjsonpath.New("state"), knownvalue.StringExact("active")),
 					},
 				},
 				{
-					ResourceName:                         "glen_member.ben",
+					ResourceName:                         "tex_member.ben",
 					ImportState:                          true,
 					ImportStateId:                        "ben@tf.example",
 					ImportStateVerify:                    true,
@@ -92,7 +92,7 @@ func TestMemberTheLastAdminStays(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config:             b.config(memberConfig("ana", "ana@tf.example", "admin")),
-					ResourceName:       "glen_member.ana",
+					ResourceName:       "tex_member.ana",
 					ImportState:        true,
 					ImportStateId:      "ana@tf.example",
 					ImportStatePersist: true,
@@ -105,7 +105,7 @@ func TestMemberTheLastAdminStays(t *testing.T) {
 					// Left in Tex: destroying the last admin is refused too.
 					Config: b.config(`
 removed {
-  from = glen_member.ana
+  from = tex_member.ana
   lifecycle {
     destroy = false
   }
@@ -136,7 +136,7 @@ func TestMemberNewIsInvited(t *testing.T) {
 				Config: b.config(memberConfig("cy", "cy@tf.example", "member")),
 				Check:  b.glenHasMember("cy@tf.example", "member", "invited"),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("glen_member.cy", tfjsonpath.New("state"), knownvalue.StringExact("invited")),
+					statecheck.ExpectKnownValue("tex_member.cy", tfjsonpath.New("state"), knownvalue.StringExact("invited")),
 				},
 			}},
 		})

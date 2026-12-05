@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type feedModel struct {
@@ -26,8 +26,8 @@ type feedModel struct {
 	Version  types.Int64  `tfsdk:"version"`
 }
 
-func (m feedModel) spec() glen.FeedSpec {
-	return glen.FeedSpec{
+func (m feedModel) spec() tex.FeedSpec {
+	return tex.FeedSpec{
 		Name:     m.Name.ValueString(),
 		Format:   m.Format.ValueString(),
 		URL:      m.URL.ValueString(),
@@ -36,7 +36,7 @@ func (m feedModel) spec() glen.FeedSpec {
 	}
 }
 
-func feedModelOf(f glen.Feed) feedModel {
+func feedModelOf(f tex.Feed) feedModel {
 	return feedModel{
 		Name:     types.StringValue(f.Spec.Name),
 		Format:   types.StringValue(f.Spec.Format),
@@ -48,7 +48,7 @@ func feedModelOf(f glen.Feed) feedModel {
 }
 
 type feedResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -114,7 +114,7 @@ func (r *feedResource) Create(ctx context.Context, req resource.CreateRequest, r
 		resp.Diagnostics.AddError("Feed already exists",
 			fmt.Sprintf("Tex already has a feed named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading feed "+name, glenMessage(err))
 		return
 	}
@@ -147,7 +147,7 @@ func (r *feedResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 	f, err := r.client.GetFeed(ctx, name.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -164,7 +164,7 @@ func (r *feedResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteFeed(ctx, name.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteFeed(ctx, name.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Deleting feed "+name.ValueString(), glenMessage(err))
 	}
 }

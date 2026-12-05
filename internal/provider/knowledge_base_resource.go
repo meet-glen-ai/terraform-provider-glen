@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type knowledgeBaseModel struct {
@@ -28,19 +28,19 @@ type curatorModel struct {
 	TokensPerDay types.Int64  `tfsdk:"tokens_per_day"`
 }
 
-func (m knowledgeBaseModel) spec() glen.KnowledgeBaseSpec {
-	s := glen.KnowledgeBaseSpec{
+func (m knowledgeBaseModel) spec() tex.KnowledgeBaseSpec {
+	s := tex.KnowledgeBaseSpec{
 		Name:        m.Name.ValueString(),
 		Description: m.Description.ValueString(),
 		Guidance:    m.Guidance.ValueStringPointer(),
 	}
 	if m.Curator != nil {
-		s.Curator = glen.Curator{Model: m.Curator.Model.ValueString(), TokensPerDay: m.Curator.TokensPerDay.ValueInt64()}
+		s.Curator = tex.Curator{Model: m.Curator.Model.ValueString(), TokensPerDay: m.Curator.TokensPerDay.ValueInt64()}
 	}
 	return s
 }
 
-func knowledgeBaseModelOf(w glen.KnowledgeBase) knowledgeBaseModel {
+func knowledgeBaseModelOf(w tex.KnowledgeBase) knowledgeBaseModel {
 	return knowledgeBaseModel{
 		Name:        types.StringValue(w.Spec.Name),
 		Description: types.StringValue(w.Spec.Description),
@@ -54,7 +54,7 @@ func knowledgeBaseModelOf(w glen.KnowledgeBase) knowledgeBaseModel {
 }
 
 type knowledgeBaseResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -113,7 +113,7 @@ func (r *knowledgeBaseResource) ValidateConfig(ctx context.Context, req resource
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("curator"), &curator)...)
 	if curator.IsNull() {
 		resp.Diagnostics.AddAttributeError(path.Root("curator"), "Missing curator block",
-			"A glen_knowledge_base needs a curator block that sets model and tokens_per_day.")
+			"A tex_knowledge_base needs a curator block that sets model and tokens_per_day.")
 	}
 }
 
@@ -142,7 +142,7 @@ func (r *knowledgeBaseResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("KnowledgeBase already exists",
 			fmt.Sprintf("Tex already has a knowledge base named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading knowledge base "+name, glenMessage(err))
 		return
 	}
@@ -175,7 +175,7 @@ func (r *knowledgeBaseResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 	w, err := r.client.GetKnowledgeBase(ctx, name.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -192,7 +192,7 @@ func (r *knowledgeBaseResource) Delete(ctx context.Context, req resource.DeleteR
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteKnowledgeBase(ctx, name.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteKnowledgeBase(ctx, name.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Deleting knowledge base "+name.ValueString(), glenMessage(err))
 	}
 }

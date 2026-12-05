@@ -13,16 +13,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const secopsAddr = "glen_knowledge_base.secops"
+const secopsAddr = "tex_knowledge_base.secops"
 
 const secopsDescription = "What the security operations agents know about our hosts, alerts and people."
 
 func secopsConfig(guidance string) string {
 	return fmt.Sprintf(`
-resource "glen_knowledge_base" "secops" {
+resource "tex_knowledge_base" "secops" {
   name        = "secops"
   description = %q
   guidance    = %q
@@ -35,31 +35,31 @@ resource "glen_knowledge_base" "secops" {
 `, secopsDescription, guidance)
 }
 
-func secopsSpec(guidance string) glen.KnowledgeBaseSpec {
-	return glen.KnowledgeBaseSpec{
+func secopsSpec(guidance string) tex.KnowledgeBaseSpec {
+	return tex.KnowledgeBaseSpec{
 		Name:        "secops",
 		Description: secopsDescription,
 		Guidance:    &guidance,
-		Curator:     glen.Curator{Model: "claude-opus-5-5", TokensPerDay: 2000000},
+		Curator:     tex.Curator{Model: "claude-opus-5-5", TokensPerDay: 2000000},
 	}
 }
 
 const triageOnSecops = `
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "# Alert triage\n"
   model        = "claude-opus-5-5"
-  knowledge_base = glen_knowledge_base.secops.name
+  knowledge_base = tex_knowledge_base.secops.name
 }
 `
 
-func triageOnKnowledgeBase(knowledge_base string) glen.AgentSpec {
-	return glen.AgentSpec{
+func triageOnKnowledgeBase(knowledge_base string) tex.AgentSpec {
+	return tex.AgentSpec{
 		Agent: "alert-triage", Instructions: "# Alert triage\n", Harness: "claude-code", Model: "claude-opus-5-5", KnowledgeBase: &knowledge_base,
 	}
 }
 
-func (b backend) glenHasKnowledgeBase(want glen.KnowledgeBaseSpec, version int64) resource.TestCheckFunc {
+func (b backend) glenHasKnowledgeBase(want tex.KnowledgeBaseSpec, version int64) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		got, err := b.api.GetKnowledgeBase(context.Background(), want.Name)
 		if err != nil {
@@ -76,7 +76,7 @@ func (b backend) glenHasKnowledgeBase(want glen.KnowledgeBaseSpec, version int64
 }
 
 func (b backend) knowledgeBaseAndTriageGone(*terraform.State) error {
-	if _, err := b.api.GetKnowledgeBase(context.Background(), "secops"); !glen.IsNotFound(err) {
+	if _, err := b.api.GetKnowledgeBase(context.Background(), "secops"); !tex.IsNotFound(err) {
 		return fmt.Errorf("knowledge base secops: want 404, got %v", err)
 	}
 	return b.agentGone("alert-triage")(nil)
@@ -181,7 +181,7 @@ func TestKnowledgeBaseWithoutGuidanceImportsAsNull(t *testing.T) {
 					}
 				},
 				Config: b.config(fmt.Sprintf(`
-resource "glen_knowledge_base" "secops" {
+resource "tex_knowledge_base" "secops" {
   name        = "secops"
   description = %q
   curator {
@@ -196,7 +196,7 @@ resource "glen_knowledge_base" "secops" {
 				ImportStatePersist: true,
 			}, {
 				Config: b.config(fmt.Sprintf(`
-resource "glen_knowledge_base" "secops" {
+resource "tex_knowledge_base" "secops" {
   name        = "secops"
   description = %q
   curator {
@@ -219,7 +219,7 @@ func TestKnowledgeBaseGlenRefusesAtPlan(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_knowledge_base" "broke" {
+resource "tex_knowledge_base" "broke" {
   name        = "broke"
   description = "x"
   curator {
@@ -241,7 +241,7 @@ func TestKnowledgeBaseNeedsACuratorBlock(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_knowledge_base" "bare" {
+resource "tex_knowledge_base" "bare" {
   name        = "bare"
   description = "x"
 }
@@ -257,7 +257,7 @@ func TestAgentNamingAMissingKnowledgeBasePlansThenFailsAtApply(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
 		config := b.config(`
-resource "glen_agent" "lost" {
+resource "tex_agent" "lost" {
   name         = "lost-agent"
   instructions = "x"
   model        = "claude-opus-5-5"
@@ -280,7 +280,7 @@ func TestAgentKnowledgeBaseMustBeAKnowledgeBaseNameAtPlan(t *testing.T) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{{
 				Config: b.config(`
-resource "glen_agent" "odd" {
+resource "tex_agent" "odd" {
   name         = "odd-knowledge-base"
   instructions = "x"
   model        = "claude-opus-5-5"

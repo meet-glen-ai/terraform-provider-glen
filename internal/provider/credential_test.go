@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // nothingHolds checks that no attribute of any resource in state holds
@@ -70,7 +70,7 @@ func (b backend) secretsOf(suffix string) map[string]string {
 
 func datadogConfig(value string, version int) string {
 	return fmt.Sprintf(`
-resource "glen_tool" "datadog" {
+resource "tex_tool" "datadog" {
   name = "datadog"
   url  = "https://mcp.datadoghq.com/mcp"
   credential {
@@ -87,7 +87,7 @@ func TestToolCredentialIsWrittenToGlenAndNeverToState(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
 		const first, second = "dd-first-secret-0001", "dd-second-secret-0002"
-		datadog := glen.ToolSpec{Name: "datadog", URL: str("https://mcp.datadoghq.com/mcp"), Credential: &glen.ToolCredential{Kind: "api-key", Header: str("DD-API-KEY")}}
+		datadog := tex.ToolSpec{Name: "datadog", URL: str("https://mcp.datadoghq.com/mcp"), Credential: &tex.ToolCredential{Kind: "api-key", Header: str("DD-API-KEY")}}
 		b.test(t, resource.TestCase{
 			CheckDestroy: resource.ComposeTestCheckFunc(b.toolsGone("datadog"), func(*terraform.State) error {
 				if held := b.secretsOf("tool/datadog/credential"); len(held) > 0 {
@@ -98,7 +98,7 @@ func TestToolCredentialIsWrittenToGlenAndNeverToState(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(datadogConfig(first, 1)),
-					Check:  resource.ComposeTestCheckFunc(b.glenHasTool(datadog, 1), b.credentialIs("datadog", "0001"), nothingHolds(first), resource.TestCheckNoResourceAttr("glen_tool.datadog", "credential_wo")),
+					Check:  resource.ComposeTestCheckFunc(b.glenHasTool(datadog, 1), b.credentialIs("datadog", "0001"), nothingHolds(first), resource.TestCheckNoResourceAttr("tex_tool.datadog", "credential_wo")),
 				},
 				{
 					// A new value at the same version is not compared, so not written.
@@ -109,19 +109,19 @@ func TestToolCredentialIsWrittenToGlenAndNeverToState(t *testing.T) {
 				{
 					Config: b.config(datadogConfig(second, 2)),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
-						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("glen_tool.datadog", plancheck.ResourceActionUpdate)},
+						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("tex_tool.datadog", plancheck.ResourceActionUpdate)},
 					},
 					Check: resource.ComposeTestCheckFunc(b.glenHasTool(datadog, 1), b.credentialIs("datadog", "0002"), nothingHolds(first, second)),
 				},
 				{
 					// Without the block, the record names no credential, and Tex drops the value.
 					Config: b.config(`
-resource "glen_tool" "datadog" {
+resource "tex_tool" "datadog" {
   name = "datadog"
   url  = "https://mcp.datadoghq.com/mcp"
 }
 `),
-					Check: resource.ComposeTestCheckFunc(b.glenHasTool(glen.ToolSpec{Name: "datadog", URL: str("https://mcp.datadoghq.com/mcp")}, 2), func(*terraform.State) error {
+					Check: resource.ComposeTestCheckFunc(b.glenHasTool(tex.ToolSpec{Name: "datadog", URL: str("https://mcp.datadoghq.com/mcp")}, 2), func(*terraform.State) error {
 						if held := b.secretsOf("tool/datadog/credential"); len(held) > 0 {
 							return fmt.Errorf("the vault still holds a credential the record does not name")
 						}
@@ -155,7 +155,7 @@ func TestToolCredentialMovesOnlyWithANewValue(t *testing.T) {
 					// With a new value, the provider removes the old one, moves the tool and sets it.
 					Config: b.config(datadogAt(there, second, 2)),
 					Check: resource.ComposeTestCheckFunc(
-						b.glenHasTool(glen.ToolSpec{Name: "datadog", URL: str(there), Credential: &glen.ToolCredential{Kind: "api-key", Header: str("DD-API-KEY")}}, 2),
+						b.glenHasTool(tex.ToolSpec{Name: "datadog", URL: str(there), Credential: &tex.ToolCredential{Kind: "api-key", Header: str("DD-API-KEY")}}, 2),
 						b.credentialIs("datadog", "0002"), nothingHolds(first, second)),
 				},
 			},
@@ -174,7 +174,7 @@ func TestToolCredentialIsRefusedWhereGlenWouldRefuseIt(t *testing.T) {
 		{"credential {\n  kind = \"service\"\n}", "A service credential needs token_url"},
 	} {
 		b.test(t, resource.TestCase{Steps: []resource.TestStep{{
-			Config:      b.config(fmt.Sprintf("resource \"glen_tool\" \"x\" {\n  name = \"x\"\n  url  = \"https://x.example/mcp\"\n  %s\n}\n", c.config)),
+			Config:      b.config(fmt.Sprintf("resource \"tex_tool\" \"x\" {\n  name = \"x\"\n  url  = \"https://x.example/mcp\"\n  %s\n}\n", c.config)),
 			PlanOnly:    true,
 			ExpectError: saying(c.msg),
 		}}})
@@ -183,7 +183,7 @@ func TestToolCredentialIsRefusedWhereGlenWouldRefuseIt(t *testing.T) {
 
 func modelKeyConfig(key string, version int) string {
 	return fmt.Sprintf(`
-resource "glen_model_key" "anthropic" {
+resource "tex_model_key" "anthropic" {
   model_provider = "anthropic"
   key_wo         = %q
   key_wo_version = %d
@@ -222,7 +222,7 @@ func TestModelKeyIsWrittenToGlenRotatedByVersionAndRemovedOnDestroy(t *testing.T
 				{
 					Config: b.config(modelKeyConfig(first, 1)),
 					Check: resource.ComposeTestCheckFunc(keySet("0001"), nothingHolds(first),
-						resource.TestCheckResourceAttr("glen_model_key.anthropic", "last4", "0001"), resource.TestCheckNoResourceAttr("glen_model_key.anthropic", "key_wo")),
+						resource.TestCheckResourceAttr("tex_model_key.anthropic", "last4", "0001"), resource.TestCheckNoResourceAttr("tex_model_key.anthropic", "key_wo")),
 				},
 				{
 					Config:           b.config(modelKeyConfig(second, 1)),
@@ -230,7 +230,7 @@ func TestModelKeyIsWrittenToGlenRotatedByVersionAndRemovedOnDestroy(t *testing.T
 				},
 				{
 					Config: b.config(modelKeyConfig(second, 2)),
-					Check:  resource.ComposeTestCheckFunc(keySet("0002"), nothingHolds(first, second), resource.TestCheckResourceAttr("glen_model_key.anthropic", "last4", "0002")),
+					Check:  resource.ComposeTestCheckFunc(keySet("0002"), nothingHolds(first, second), resource.TestCheckResourceAttr("tex_model_key.anthropic", "last4", "0002")),
 				},
 			},
 		})
@@ -241,7 +241,7 @@ func TestModelKeyNamesAProviderGlenHas(t *testing.T) {
 	t.Parallel()
 	b := newBackend(startFake(t, "k"), "k", false)
 	b.test(t, resource.TestCase{Steps: []resource.TestStep{{
-		Config:      b.config("resource \"glen_model_key\" \"x\" {\n  model_provider = \"gemini\"\n  key_wo = \"k-0000-0000\"\n}\n"),
+		Config:      b.config("resource \"tex_model_key\" \"x\" {\n  model_provider = \"gemini\"\n  key_wo = \"k-0000-0000\"\n}\n"),
 		PlanOnly:    true,
 		ExpectError: saying(`provider "gemini" is not one Tex has a key for`),
 	}}})

@@ -14,14 +14,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const ticketsAddr = "glen_tool.tickets"
+const ticketsAddr = "tex_tool.tickets"
 
 func ticketsConfig(url string) string {
 	return fmt.Sprintf(`
-resource "glen_tool" "tickets" {
+resource "tex_tool" "tickets" {
   name = "tickets"
   url  = %q
 }
@@ -43,7 +43,7 @@ func needsSignIn(t *testing.T, b backend) {
 	}
 }
 
-func (b backend) glenHasTool(want glen.ToolSpec, version int64) resource.TestCheckFunc {
+func (b backend) glenHasTool(want tex.ToolSpec, version int64) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		got, err := b.api.GetTool(context.Background(), want.Name)
 		if err != nil {
@@ -63,7 +63,7 @@ func (b backend) glenHasTool(want glen.ToolSpec, version int64) resource.TestChe
 func (b backend) toolsGone(names ...string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		for _, name := range names {
-			if _, err := b.api.GetTool(context.Background(), name); !glen.IsNotFound(err) {
+			if _, err := b.api.GetTool(context.Background(), name); !tex.IsNotFound(err) {
 				return fmt.Errorf("tool %s: want 404, got %v", name, err)
 			}
 		}
@@ -71,7 +71,7 @@ func (b backend) toolsGone(names ...string) resource.TestCheckFunc {
 	}
 }
 
-func jsonOf(s glen.ToolSpec) string {
+func jsonOf(s tex.ToolSpec) string {
 	b, _ := json.Marshal(s)
 	return string(b)
 }
@@ -84,7 +84,7 @@ func TestToolURLCreateUpdateImportDestroy(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(ticketsConfig("https://tickets.example/mcp")),
-					Check:  b.glenHasTool(glen.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 1),
+					Check:  b.glenHasTool(tex.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 1),
 					ConfigStateChecks: []statecheck.StateCheck{
 						statecheck.ExpectKnownValue(ticketsAddr, tfjsonpath.New("version"), knownvalue.Int64Exact(1)),
 					},
@@ -98,7 +98,7 @@ func TestToolURLCreateUpdateImportDestroy(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(ticketsAddr, plancheck.ResourceActionUpdate)},
 					},
-					Check: b.glenHasTool(glen.ToolSpec{Name: "tickets", URL: str("https://tickets.example/v2/mcp")}, 2),
+					Check: b.glenHasTool(tex.ToolSpec{Name: "tickets", URL: str("https://tickets.example/v2/mcp")}, 2),
 				},
 				{
 					ResourceName:                         ticketsAddr,
@@ -120,15 +120,15 @@ func TestToolSampleSwitchesToURL(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(`
-resource "glen_tool" "meetings" {
+resource "tex_tool" "meetings" {
   name   = "meetings"
   sample = "meetings"
 }
 `),
-					Check: b.glenHasTool(glen.ToolSpec{Name: "meetings", Sample: str("meetings")}, 1),
+					Check: b.glenHasTool(tex.ToolSpec{Name: "meetings", Sample: str("meetings")}, 1),
 				},
 				{
-					ResourceName:                         "glen_tool.meetings",
+					ResourceName:                         "tex_tool.meetings",
 					ImportState:                          true,
 					ImportStateId:                        "meetings",
 					ImportStateVerify:                    true,
@@ -136,12 +136,12 @@ resource "glen_tool" "meetings" {
 				},
 				{
 					Config: b.config(`
-resource "glen_tool" "meetings" {
+resource "tex_tool" "meetings" {
   name = "meetings"
   url  = "https://meetings.example/mcp"
 }
 `),
-					Check: b.glenHasTool(glen.ToolSpec{Name: "meetings", URL: str("https://meetings.example/mcp")}, 2),
+					Check: b.glenHasTool(tex.ToolSpec{Name: "meetings", URL: str("https://meetings.example/mcp")}, 2),
 				},
 			},
 		})
@@ -158,7 +158,7 @@ func TestToolDriftShowsInPlan(t *testing.T) {
 				{Config: config},
 				{
 					PreConfig: func() {
-						if _, err := b.api.PutTool(context.Background(), glen.ToolSpec{Name: "tickets", URL: str("https://elsewhere.example/mcp")}); err != nil {
+						if _, err := b.api.PutTool(context.Background(), tex.ToolSpec{Name: "tickets", URL: str("https://elsewhere.example/mcp")}); err != nil {
 							t.Fatal(err)
 						}
 					},
@@ -166,7 +166,7 @@ func TestToolDriftShowsInPlan(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(ticketsAddr, plancheck.ResourceActionUpdate)},
 					},
-					Check: b.glenHasTool(glen.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 3),
+					Check: b.glenHasTool(tex.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 3),
 				},
 				{
 					PreConfig: func() {
@@ -178,7 +178,7 @@ func TestToolDriftShowsInPlan(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(ticketsAddr, plancheck.ResourceActionCreate)},
 					},
-					Check: b.glenHasTool(glen.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 5),
+					Check: b.glenHasTool(tex.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 5),
 				},
 			},
 		})
@@ -186,7 +186,7 @@ func TestToolDriftShowsInPlan(t *testing.T) {
 }
 
 const githubTool = `
-resource "glen_tool" "github" {
+resource "tex_tool" "github" {
   name = "github"
 
   cli {
@@ -205,15 +205,15 @@ resource "glen_tool" "github" {
 }
 `
 
-func githubSpec() glen.ToolSpec {
-	return glen.ToolSpec{
+func githubSpec() tex.ToolSpec {
+	return tex.ToolSpec{
 		Name: "github",
-		CLI: &glen.ToolCLI{
-			Hosts: []glen.ToolHost{{Host: "api.github.com"}, {Host: "github.com", BasicUser: str("x-access-token")}},
+		CLI: &tex.ToolCLI{
+			Hosts: []tex.ToolHost{{Host: "api.github.com"}, {Host: "github.com", BasicUser: str("x-access-token")}},
 			Allow: []string{"*.githubusercontent.com"},
 			Env:   map[string]string{"GH_TOKEN": "glen-proxy-injected"},
 		},
-		Connect: &glen.ToolConnect{Provider: str("github-oauth"), Scopes: []string{"repo", "read:org"}},
+		Connect: &tex.ToolConnect{Provider: str("github-oauth"), Scopes: []string{"repo", "read:org"}},
 	}
 }
 
@@ -230,9 +230,9 @@ func TestToolCLIRoundTrip(t *testing.T) {
         { method = "POST", path = "/acme/app.git/git-upload-pack" },
       ] },`, 1)
 		ruled := githubSpec()
-		ruled.CLI.Hosts[0].Requests = []glen.ToolRequest{{Method: "GET", Path: "/repos/acme/app/**"}}
+		ruled.CLI.Hosts[0].Requests = []tex.ToolRequest{{Method: "GET", Path: "/repos/acme/app/**"}}
 		ruled.CLI.Hosts[0].Others = str("anonymous")
-		ruled.CLI.Hosts[1].Requests = []glen.ToolRequest{{Method: "GET", Path: "/acme/app.git/info/refs"}, {Method: "POST", Path: "/acme/app.git/git-upload-pack"}}
+		ruled.CLI.Hosts[1].Requests = []tex.ToolRequest{{Method: "GET", Path: "/acme/app.git/info/refs"}, {Method: "POST", Path: "/acme/app.git/git-upload-pack"}}
 		b.test(t, resource.TestCase{
 			CheckDestroy: b.toolsGone("github"),
 			Steps: []resource.TestStep{
@@ -240,7 +240,7 @@ func TestToolCLIRoundTrip(t *testing.T) {
 					Config: b.config(githubTool),
 					Check:  b.glenHasTool(githubSpec(), 1),
 					ConfigStateChecks: []statecheck.StateCheck{
-						statecheck.ExpectKnownValue("glen_tool.github", tfjsonpath.New("cli").AtMapKey("hosts").AtSliceIndex(1).AtMapKey("user"), knownvalue.StringExact("x-access-token")),
+						statecheck.ExpectKnownValue("tex_tool.github", tfjsonpath.New("cli").AtMapKey("hosts").AtSliceIndex(1).AtMapKey("user"), knownvalue.StringExact("x-access-token")),
 					},
 				},
 				{
@@ -248,7 +248,7 @@ func TestToolCLIRoundTrip(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				},
 				{
-					ResourceName:                         "glen_tool.github",
+					ResourceName:                         "tex_tool.github",
 					ImportState:                          true,
 					ImportStateId:                        "github",
 					ImportStateVerify:                    true,
@@ -271,7 +271,7 @@ func TestToolCLIRoundTrip(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				},
 				{
-					ResourceName:                         "glen_tool.github",
+					ResourceName:                         "tex_tool.github",
 					ImportState:                          true,
 					ImportStateId:                        "github",
 					ImportStateVerify:                    true,
@@ -283,7 +283,7 @@ func TestToolCLIRoundTrip(t *testing.T) {
 }
 
 const awsTool = `
-resource "glen_tool" "aws" {
+resource "tex_tool" "aws" {
   name = "glen-aws"
 
   cli {
@@ -300,12 +300,12 @@ resource "glen_tool" "aws" {
 func TestToolAWSRoundTrip(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
-		aws := glen.ToolSpec{
+		aws := tex.ToolSpec{
 			Name: "glen-aws",
-			CLI: &glen.ToolCLI{
-				Hosts: []glen.ToolHost{
-					{Host: "logs.us-west-2.amazonaws.com", AWS: &glen.ToolAWS{Service: "logs", Region: "us-west-2"}},
-					{Host: "api.ecr.us-west-2.amazonaws.com", AWS: &glen.ToolAWS{Service: "ecr", Region: "us-west-2"}},
+			CLI: &tex.ToolCLI{
+				Hosts: []tex.ToolHost{
+					{Host: "logs.us-west-2.amazonaws.com", AWS: &tex.ToolAWS{Service: "logs", Region: "us-west-2"}},
+					{Host: "api.ecr.us-west-2.amazonaws.com", AWS: &tex.ToolAWS{Service: "ecr", Region: "us-west-2"}},
 				},
 				Env:     map[string]string{"AWS_ACCESS_KEY_ID": "glen-stand-in", "AWS_SECRET_ACCESS_KEY": "glen-stand-in", "AWS_REGION": "us-west-2"},
 				AWSRole: str("arn:aws:iam::123456789012:role/glen-tool-read"),
@@ -316,7 +316,7 @@ func TestToolAWSRoundTrip(t *testing.T) {
 			Steps: []resource.TestStep{
 				{Config: b.config(awsTool), Check: b.glenHasTool(aws, 1)},
 				{Config: b.config(awsTool), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}},
-				{ResourceName: "glen_tool.aws", ImportState: true, ImportStateId: "glen-aws", ImportStateVerify: true, ImportStateVerifyIdentifierAttribute: "name"},
+				{ResourceName: "tex_tool.aws", ImportState: true, ImportStateId: "glen-aws", ImportStateVerify: true, ImportStateVerifyIdentifierAttribute: "name"},
 			},
 		})
 	})
@@ -328,7 +328,7 @@ func TestToolSignInGlenSetsUpHasNoDiff(t *testing.T) {
 		needsSignIn(t, b)
 		notion := func(url string) string {
 			return b.config(fmt.Sprintf(`
-resource "glen_tool" "notion" {
+resource "tex_tool" "notion" {
   name = "notion"
   url  = %q
   connect {}
@@ -341,14 +341,14 @@ resource "glen_tool" "notion" {
 			Steps: []resource.TestStep{
 				{
 					Config: config,
-					Check:  b.glenHasTool(glen.ToolSpec{Name: "notion", URL: str("https://mcp.notion.example/mcp"), Connect: &glen.ToolConnect{}}, 1),
+					Check:  b.glenHasTool(tex.ToolSpec{Name: "notion", URL: str("https://mcp.notion.example/mcp"), Connect: &tex.ToolConnect{}}, 1),
 				},
 				{
 					Config:           config,
 					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				},
 				{
-					ResourceName:                         "glen_tool.notion",
+					ResourceName:                         "tex_tool.notion",
 					ImportState:                          true,
 					ImportStateId:                        "notion",
 					ImportStateVerify:                    true,
@@ -364,19 +364,19 @@ resource "glen_tool" "notion" {
 }
 
 const ticketsAgent = `
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "# Alert triage\n"
   model        = "claude-opus-5-5"
 
   tools {
-    mcp = [{ server = glen_tool.tickets.name }]
+    mcp = [{ server = tex_tool.tickets.name }]
   }
 }
 `
 
-func triageWithTools(uses ...glen.McpUse) glen.AgentSpec {
-	return glen.AgentSpec{Agent: "alert-triage", Instructions: "# Alert triage\n", Harness: "claude-code", Model: "claude-opus-5-5", Tools: glen.Tools{MCP: uses}}
+func triageWithTools(uses ...tex.McpUse) tex.AgentSpec {
+	return tex.AgentSpec{Agent: "alert-triage", Instructions: "# Alert triage\n", Harness: "claude-code", Model: "claude-opus-5-5", Tools: tex.Tools{MCP: uses}}
 }
 
 func TestAgentUsesAToolMadeInTheSameApply(t *testing.T) {
@@ -389,8 +389,8 @@ func TestAgentUsesAToolMadeInTheSameApply(t *testing.T) {
 				{
 					Config: config,
 					Check: resource.ComposeTestCheckFunc(
-						b.glenHasTool(glen.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 1),
-						b.glenHas(triageWithTools(glen.McpUse{Server: "tickets"}), 1),
+						b.glenHasTool(tex.ToolSpec{Name: "tickets", URL: str("https://tickets.example/mcp")}, 1),
+						b.glenHas(triageWithTools(tex.McpUse{Server: "tickets"}), 1),
 					),
 				},
 				{
@@ -414,17 +414,17 @@ func TestAgentUsesAToolWithItsOwnAccount(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		needsSignIn(t, b)
 		config := b.config(githubTool + `
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "# Alert triage\n"
   model        = "claude-opus-5-5"
 
   tools {
-    mcp = [{ server = glen_tool.github.name, as = "agent" }]
+    mcp = [{ server = tex_tool.github.name, as = "agent" }]
   }
 }
 `)
-		want := triageWithTools(glen.McpUse{Server: "github", As: "agent"})
+		want := triageWithTools(tex.McpUse{Server: "github", As: "agent"})
 		b.test(t, resource.TestCase{
 			CheckDestroy: resource.ComposeTestCheckFunc(b.agentGone("alert-triage"), b.toolsGone("github")),
 			Steps: []resource.TestStep{
@@ -451,12 +451,12 @@ func TestAgentUsingASignInToolAsServiceFailsAtPlan(t *testing.T) {
 				{Config: b.config(githubTool)},
 				{
 					Config: b.config(githubTool + `
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "x"
   model        = "claude-opus-5-5"
   tools {
-    mcp = [{ server = glen_tool.github.name }]
+    mcp = [{ server = tex_tool.github.name }]
   }
 }
 `),
@@ -475,7 +475,7 @@ func TestAgentUsingAToolAsUserFailsAtPlan(t *testing.T) {
 			Steps: []resource.TestStep{
 				{
 					Config: b.config(`
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "x"
   model        = "claude-opus-5-5"
@@ -496,7 +496,7 @@ func TestAgentNamingAMissingToolFailsAtApply(t *testing.T) {
 	t.Parallel()
 	eachBackend(t, func(t *testing.T, b backend) {
 		config := b.config(`
-resource "glen_agent" "lost" {
+resource "tex_agent" "lost" {
   name         = "lost-agent"
   instructions = "x"
   model        = "claude-opus-5-5"
@@ -526,7 +526,7 @@ func TestToolDeleteSavesTheAgentsThatUseItWithoutIt(t *testing.T) {
 					// An agent outside this config uses the tool; destroying
 					// the tool saves that agent without it, as the console does.
 					PreConfig: func() {
-						if _, err := b.api.PutAgent(context.Background(), triageWithTools(glen.McpUse{Server: "tickets"})); err != nil {
+						if _, err := b.api.PutAgent(context.Background(), triageWithTools(tex.McpUse{Server: "tickets"})); err != nil {
 							t.Fatal(err)
 						}
 					},
@@ -626,7 +626,7 @@ func TestToolShapeIsCheckedAtPlan(t *testing.T) {
 			b := newBackend(startFake(t, "key"), "key", false)
 			b.test(t, resource.TestCase{
 				Steps: []resource.TestStep{{
-					Config:      b.config(fmt.Sprintf("resource \"glen_tool\" \"odd\" {\n  name = %q\n  %s\n}\n", tool, c.body)),
+					Config:      b.config(fmt.Sprintf("resource \"tex_tool\" \"odd\" {\n  name = %q\n  %s\n}\n", tool, c.body)),
 					PlanOnly:    true,
 					ExpectError: saying(says),
 				}},
@@ -642,7 +642,7 @@ func TestToolHostsAuthKnownOnlyAtApplyIsLeftToGlen(t *testing.T) {
 		Steps: []resource.TestStep{{
 			Config: b.config(`resource "terraform_data" "later" {}
 
-resource "glen_tool" "read" {
+resource "tex_tool" "read" {
   name = "read"
   cli {
     hosts    = [{ host = "logs.us-west-2.amazonaws.com", auth = terraform_data.later.id == "" ? "aws" : "aws", aws_service = "logs", aws_region = "us-west-2" }]
@@ -661,13 +661,13 @@ func TestAgentToolPoliciesRoundTrip(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		agent := func(policies string) string {
 			return b.config(ticketsConfig("https://tickets.example/mcp") + fmt.Sprintf(`
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "alert-triage"
   instructions = "# Alert triage\n"
   model        = "claude-opus-5-5"
 
   tools {
-    mcp = [{ server = glen_tool.tickets.name, policies = %s }]
+    mcp = [{ server = tex_tool.tickets.name, policies = %s }]
   }
 }
 `, policies))
@@ -683,7 +683,7 @@ resource "glen_agent" "triage" {
 				},
 				{
 					Config: held,
-					Check:  b.glenHas(triageWithTools(glen.McpUse{Server: "tickets", Policies: map[string]string{"close_ticket": "approve", "delete_ticket": "never"}}), 1),
+					Check:  b.glenHas(triageWithTools(tex.McpUse{Server: "tickets", Policies: map[string]string{"close_ticket": "approve", "delete_ticket": "never"}}), 1),
 				},
 				{
 					Config:           held,
@@ -698,7 +698,7 @@ resource "glen_agent" "triage" {
 				},
 				{
 					Config: agent(`{}`),
-					Check:  b.glenHas(triageWithTools(glen.McpUse{Server: "tickets"}), 2),
+					Check:  b.glenHas(triageWithTools(tex.McpUse{Server: "tickets"}), 2),
 				},
 			},
 		})

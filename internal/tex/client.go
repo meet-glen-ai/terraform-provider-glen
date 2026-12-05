@@ -1,4 +1,4 @@
-package glen
+package tex
 
 import (
 	"bytes"
@@ -38,7 +38,7 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	return fmt.Sprintf("glen answered %d: %s", e.Status, e.Message)
+	return fmt.Sprintf("Tex answered %d: %s", e.Status, e.Message)
 }
 
 func IsNotFound(err error) bool {

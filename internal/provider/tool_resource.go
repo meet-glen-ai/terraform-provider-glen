@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type toolModel struct {
@@ -65,26 +65,26 @@ type toolConnectModel struct {
 	Scopes   []string     `tfsdk:"scopes"`
 }
 
-func (m toolModel) spec() glen.ToolSpec {
-	s := glen.ToolSpec{Name: m.Name.ValueString(), URL: m.URL.ValueStringPointer(), Sample: m.Sample.ValueStringPointer()}
+func (m toolModel) spec() tex.ToolSpec {
+	s := tex.ToolSpec{Name: m.Name.ValueString(), URL: m.URL.ValueStringPointer(), Sample: m.Sample.ValueStringPointer()}
 	if m.Connect != nil {
-		s.Connect = &glen.ToolConnect{Provider: m.Connect.Provider.ValueStringPointer(), Scopes: m.Connect.Scopes}
+		s.Connect = &tex.ToolConnect{Provider: m.Connect.Provider.ValueStringPointer(), Scopes: m.Connect.Scopes}
 	}
 	if c := m.Credential; c != nil {
-		s.Credential = &glen.ToolCredential{Kind: c.Kind.ValueString(), Header: c.Header.ValueStringPointer(), TokenURL: c.TokenURL.ValueStringPointer(), ClientID: c.ClientID.ValueStringPointer(), Scopes: c.Scopes}
+		s.Credential = &tex.ToolCredential{Kind: c.Kind.ValueString(), Header: c.Header.ValueStringPointer(), TokenURL: c.TokenURL.ValueStringPointer(), ClientID: c.ClientID.ValueStringPointer(), Scopes: c.Scopes}
 	}
 	if m.CLI != nil {
-		s.CLI = &glen.ToolCLI{Allow: m.CLI.Allow, Env: m.CLI.Env, AWSRole: m.CLI.AWSRole.ValueStringPointer()}
+		s.CLI = &tex.ToolCLI{Allow: m.CLI.Allow, Env: m.CLI.Env, AWSRole: m.CLI.AWSRole.ValueStringPointer()}
 		for _, h := range m.CLI.Hosts {
-			host := glen.ToolHost{Host: h.Host.ValueString()}
+			host := tex.ToolHost{Host: h.Host.ValueString()}
 			switch h.Auth.ValueString() {
 			case "basic":
 				host.BasicUser = h.User.ValueStringPointer()
 			case "aws":
-				host.AWS = &glen.ToolAWS{Service: h.Service.ValueString(), Region: h.Region.ValueString()}
+				host.AWS = &tex.ToolAWS{Service: h.Service.ValueString(), Region: h.Region.ValueString()}
 			}
 			for _, r := range h.Requests {
-				host.Requests = append(host.Requests, glen.ToolRequest{Method: r.Method.ValueString(), Path: r.Path.ValueString()})
+				host.Requests = append(host.Requests, tex.ToolRequest{Method: r.Method.ValueString(), Path: r.Path.ValueString()})
 			}
 			if o := h.Others.ValueString(); o != "" && o != "refuse" {
 				host.Others = &o
@@ -97,7 +97,7 @@ func (m toolModel) spec() glen.ToolSpec {
 
 // toolModelOf is t as a configuration that says no more than it must
 // would read: bearer and no scopes are left unset.
-func toolModelOf(t glen.Tool) toolModel {
+func toolModelOf(t tex.Tool) toolModel {
 	s := t.Spec
 	m := toolModel{
 		Name:    types.StringValue(s.Name),
@@ -137,7 +137,7 @@ func toolModelOf(t glen.Tool) toolModel {
 }
 
 // refreshed keeps m, as written, while Tex holds the spec it says.
-func (m toolModel) refreshed(t glen.Tool) toolModel {
+func (m toolModel) refreshed(t tex.Tool) toolModel {
 	if m.spec().Equal(t.Spec) {
 		m.Version = types.Int64Value(t.Version)
 		return m
@@ -183,7 +183,7 @@ func hostProblem(h string) string {
 }
 
 type toolResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -353,7 +353,7 @@ func (r *toolResource) ValidateConfig(ctx context.Context, req resource.Validate
 	}
 	if set != 1 {
 		resp.Diagnostics.AddError("Invalid tool",
-			fmt.Sprintf("A glen_tool sets exactly one of url, sample and a cli block; this one sets %d.", set))
+			fmt.Sprintf("A tex_tool sets exactly one of url, sample and a cli block; this one sets %d.", set))
 	}
 	if !sample.IsNull() && !connect.IsNull() {
 		resp.Diagnostics.AddAttributeError(path.Root("connect"), "Invalid tool", "A sample needs no sign-in; leave connect out.")
@@ -519,7 +519,7 @@ func (r *toolResource) Create(ctx context.Context, req resource.CreateRequest, r
 		resp.Diagnostics.AddError("Tool already exists",
 			fmt.Sprintf("Tex already has a tool named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading tool "+name, glenMessage(err))
 		return
 	}
@@ -555,7 +555,7 @@ func (r *toolResource) put(ctx context.Context, m toolModel, config tfsdk.Config
 			if !writing {
 				diags.AddAttributeWarning(path.Root("credential_wo_version"), "Tool "+name+"'s credential moves",
 					fmt.Sprintf("This apply changes %s. Tex refuses that while the credential is set; give the value in credential_wo and bump credential_wo_version in the same apply, and the provider removes it, changes the tool and sets it again.", field))
-			} else if err := r.client.RemoveToolCredential(ctx, name); err != nil && !glen.IsNotFound(err) {
+			} else if err := r.client.RemoveToolCredential(ctx, name); err != nil && !tex.IsNotFound(err) {
 				diags.AddError("Tex refused to remove tool "+name+"'s credential before changing "+field, glenMessage(err))
 				return
 			}
@@ -587,7 +587,7 @@ func (r *toolResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 	t, err := r.client.GetTool(ctx, m.Name.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -605,14 +605,14 @@ func (r *toolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 		return
 	}
 	changed, err := r.client.DeleteTool(ctx, name.ValueString())
-	if err != nil && !glen.IsNotFound(err) {
+	if err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Tex refused to delete tool "+name.ValueString(), glenMessage(err))
 		return
 	}
 	if len(changed) > 0 {
 		resp.Diagnostics.AddWarning(
 			"Tex saved agents without tool "+name.ValueString(),
-			"Deleting tool "+name.ValueString()+" took it out of "+strings.Join(changed, ", ")+", which used it. An agent of this config that names it as a plain string, rather than as glen_tool."+name.ValueString()+".name, now shows the change on its next plan.",
+			"Deleting tool "+name.ValueString()+" took it out of "+strings.Join(changed, ", ")+", which used it. An agent of this config that names it as a plain string, rather than as tex_tool."+name.ValueString()+".name, now shows the change on its next plan.",
 		)
 	}
 }

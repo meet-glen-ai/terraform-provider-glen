@@ -21,13 +21,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type backend struct {
 	url  string
 	key  string
-	api  *glen.Client
+	api  *tex.Client
 	real bool
 }
 
@@ -49,12 +49,14 @@ func eachBackend(t *testing.T, f func(t *testing.T, b backend)) {
 }
 
 func newBackend(url, key string, real bool) backend {
-	return backend{url: url, key: key, api: glen.NewClient(url, key), real: real}
+	return backend{url: url, key: key, api: tex.NewClient(url, key), real: real}
 }
 
 func (b backend) test(t *testing.T, c resource.TestCase) {
 	c.ProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
-		"glen": providerserver.NewProtocol6WithError(New("test")()),
+		"tex": providerserver.NewProtocol6WithError(New("test")()),
+		// The old name, for configs that move from glen_* (moved_test.go).
+		"glen": providerserver.NewProtocol6WithError(oldGlenProvider{New("test")()}),
 	}
 	if b.real {
 		resource.Test(t, c)
@@ -64,7 +66,7 @@ func (b backend) test(t *testing.T, c resource.TestCase) {
 }
 
 func (b backend) config(resources string) string {
-	return fmt.Sprintf("provider \"glen\" {\n  url     = %q\n  api_key = %q\n}\n\n%s", b.url, b.key, resources)
+	return fmt.Sprintf("provider \"tex\" {\n  url     = %q\n  api_key = %q\n}\n\n%s", b.url, b.key, resources)
 }
 
 // database makes a database of the test's own on the Postgres server at
@@ -250,7 +252,7 @@ func serveGlen(t *testing.T, bin string, env []string, adminKey string) (string,
 		<-exited
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d", admin)
-	api := glen.NewClient(url, adminKey)
+	api := tex.NewClient(url, adminKey)
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		select {
@@ -265,7 +267,7 @@ func serveGlen(t *testing.T, bin string, env []string, adminKey string) (string,
 		probe, cancel := context.WithTimeout(context.Background(), time.Second)
 		_, err := api.GetAgent(probe, "readiness-probe")
 		cancel()
-		if glen.IsNotFound(err) {
+		if tex.IsNotFound(err) {
 			t.Cleanup(func() {
 				stop()
 				if t.Failed() {

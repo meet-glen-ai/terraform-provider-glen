@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // roleName is the form Tex takes a role's name in: kebab-case, at most
@@ -31,7 +31,7 @@ type roleModel struct {
 
 // roleModelOf is the role as Tex holds it, with members kept unset when
 // the configuration leaves them unset.
-func roleModelOf(r glen.Role, manageMembers bool) roleModel {
+func roleModelOf(r tex.Role, manageMembers bool) roleModel {
 	m := roleModel{Name: types.StringValue(r.Name), Description: types.StringValue(r.Description)}
 	if manageMembers {
 		m.Members = r.Members
@@ -43,7 +43,7 @@ func roleModelOf(r glen.Role, manageMembers bool) roleModel {
 }
 
 type roleResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -96,7 +96,7 @@ func (r *roleResource) ValidateConfig(ctx context.Context, req resource.Validate
 		name := n.ValueString()
 		switch {
 		case name == "admin" || name == "member":
-			resp.Diagnostics.AddAttributeError(path.Root("name"), "Built-in role", name+" is built in, and WorkOS decides who holds it; manage it with glen_member.")
+			resp.Diagnostics.AddAttributeError(path.Root("name"), "Built-in role", name+" is built in, and WorkOS decides who holds it; manage it with tex_member.")
 		case len(name) > 40 || !roleName.MatchString(name):
 			resp.Diagnostics.AddAttributeError(path.Root("name"), "Not a role name", fmt.Sprintf("%q is not a role name: lowercase letters, digits and single dashes, at most 40 characters.", name))
 		}
@@ -114,7 +114,7 @@ func (r *roleResource) Create(ctx context.Context, req resource.CreateRequest, r
 		resp.Diagnostics.AddError("Role already exists",
 			fmt.Sprintf("The org already has the role %s. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading role "+name, glenMessage(err))
 		return
 	}
@@ -131,7 +131,7 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 }
 
 func (r *roleResource) put(ctx context.Context, m roleModel, state *tfsdk.State, diags *diag.Diagnostics) {
-	spec := glen.RoleSpec{Description: m.Description.ValueString()}
+	spec := tex.RoleSpec{Description: m.Description.ValueString()}
 	if m.Members != nil {
 		members := slices.Clone(m.Members)
 		spec.Members = &members
@@ -151,7 +151,7 @@ func (r *roleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 	got, err := r.client.GetRole(ctx, m.Name.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -168,7 +168,7 @@ func (r *roleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteRole(ctx, name.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteRole(ctx, name.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Deleting role "+name.ValueString(), glenMessage(err))
 	}
 }
@@ -185,7 +185,7 @@ func (r *roleResource) ImportState(ctx context.Context, req resource.ImportState
 		return
 	}
 	if got.BuiltIn {
-		resp.Diagnostics.AddError("Built-in role", req.ID+" is built in, and WorkOS decides who holds it; manage it with glen_member.")
+		resp.Diagnostics.AddError("Built-in role", req.ID+" is built in, and WorkOS decides who holds it; manage it with tex_member.")
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, roleModelOf(got, true))...)

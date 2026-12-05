@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type memberModel struct {
@@ -22,12 +22,12 @@ type memberModel struct {
 	State types.String `tfsdk:"state"`
 }
 
-func memberModelOf(m glen.Member) memberModel {
+func memberModelOf(m tex.Member) memberModel {
 	return memberModel{Email: types.StringValue(m.Email), Role: types.StringPointerValue(m.Role), State: types.StringValue(m.State)}
 }
 
 type memberResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -92,7 +92,7 @@ func (r *memberResource) Create(ctx context.Context, req resource.CreateRequest,
 		resp.Diagnostics.AddError("Member already exists",
 			fmt.Sprintf("%s is already %s in the org. Import it with `terraform import <address> %s` to manage it here.", email, found.State, email))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading member "+email, glenMessage(err))
 		return
 	}
@@ -124,7 +124,7 @@ func (r *memberResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 	got, err := r.client.GetMember(ctx, email.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -141,7 +141,7 @@ func (r *memberResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteMember(ctx, email.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteMember(ctx, email.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Removing member "+email.ValueString(), glenMessage(err))
 	}
 }

@@ -1,4 +1,4 @@
-package glen
+package tex
 
 import (
 	"bytes"

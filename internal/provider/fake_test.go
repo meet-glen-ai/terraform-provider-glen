@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type fakeGlen struct {
@@ -30,27 +30,27 @@ type fakeGlen struct {
 	credentials map[string]string
 	modelKeys   map[string]string
 	// The org's auto refill, Tex's defaults until a PUT.
-	autoRefill glen.AutoRefill
+	autoRefill tex.AutoRefill
 	// Each tool function's policy an admin set, and the GitHub webhook's
 	// secret, "" when none is set.
-	policies      map[policyKey]glen.ToolPolicy
+	policies      map[policyKey]tex.ToolPolicy
 	webhookSecret string
 }
 
 type fakeKnowledgeBase struct {
 	version int64
-	spec    glen.KnowledgeBaseSpec
+	spec    tex.KnowledgeBaseSpec
 	deleted bool
 }
 
 type fakeAgent struct {
 	version int64
-	spec    glen.AgentSpec
+	spec    tex.AgentSpec
 	deleted bool
 }
 
 func startFake(t *testing.T, adminKey string) string {
-	f := &fakeGlen{adminKey: adminKey, agents: map[string]*fakeAgent{}, knowledge_bases: map[string]*fakeKnowledgeBase{}, tools: map[string]*fakeTool{}, feeds: map[string]*fakeFeed{}, members: map[string]*fakeMember{}, roles: map[string]*fakeRole{}, credentials: map[string]string{}, modelKeys: map[string]string{}, autoRefill: defaultAutoRefill, policies: map[policyKey]glen.ToolPolicy{}}
+	f := &fakeGlen{adminKey: adminKey, agents: map[string]*fakeAgent{}, knowledge_bases: map[string]*fakeKnowledgeBase{}, tools: map[string]*fakeTool{}, feeds: map[string]*fakeFeed{}, members: map[string]*fakeMember{}, roles: map[string]*fakeRole{}, credentials: map[string]string{}, modelKeys: map[string]string{}, autoRefill: defaultAutoRefill, policies: map[policyKey]tex.ToolPolicy{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/validate/agent", f.validate)
 	mux.HandleFunc("GET /v1/agents/{name}", f.getAgent)
@@ -111,7 +111,7 @@ func (f *fakeGlen) getAgent(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "no such agent")
 		return
 	}
-	answer(w, glen.Agent{Version: a.version, Spec: a.spec})
+	answer(w, tex.Agent{Version: a.version, Spec: a.spec})
 }
 
 func (f *fakeGlen) putAgent(w http.ResponseWriter, r *http.Request) {
@@ -154,7 +154,7 @@ func (f *fakeGlen) putAgent(w http.ResponseWriter, r *http.Request) {
 		a.version++
 		a.spec, a.deleted = spec, false
 	}
-	answer(w, glen.Agent{Version: a.version, Spec: a.spec})
+	answer(w, tex.Agent{Version: a.version, Spec: a.spec})
 }
 
 func (f *fakeGlen) deleteAgent(w http.ResponseWriter, r *http.Request) {
@@ -186,7 +186,7 @@ func (f *fakeGlen) getKnowledgeBase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wk := f.knowledge_bases[name]
-	answer(w, glen.KnowledgeBase{Version: wk.version, Spec: wk.spec})
+	answer(w, tex.KnowledgeBase{Version: wk.version, Spec: wk.spec})
 }
 
 func (f *fakeGlen) putKnowledgeBase(w http.ResponseWriter, r *http.Request) {
@@ -208,7 +208,7 @@ func (f *fakeGlen) putKnowledgeBase(w http.ResponseWriter, r *http.Request) {
 		wk.version++
 		wk.spec, wk.deleted = spec, false
 	}
-	answer(w, glen.KnowledgeBase{Version: wk.version, Spec: wk.spec})
+	answer(w, tex.KnowledgeBase{Version: wk.version, Spec: wk.spec})
 }
 
 func (f *fakeGlen) deleteKnowledgeBase(w http.ResponseWriter, r *http.Request) {
@@ -233,24 +233,24 @@ func (f *fakeGlen) deleteKnowledgeBase(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func readKnowledgeBase(w http.ResponseWriter, r *http.Request) (glen.KnowledgeBaseSpec, bool) {
+func readKnowledgeBase(w http.ResponseWriter, r *http.Request) (tex.KnowledgeBaseSpec, bool) {
 	var body struct {
-		Name        *string       `json:"name"`
-		Description *string       `json:"description"`
-		Guidance    *string       `json:"guidance"`
-		Curator     *glen.Curator `json:"curator"`
+		Name        *string      `json:"name"`
+		Description *string      `json:"description"`
+		Guidance    *string      `json:"guidance"`
+		Curator     *tex.Curator `json:"curator"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&body); err != nil {
 		fail(w, http.StatusBadRequest, "invalid knowledge base spec: "+err.Error())
-		return glen.KnowledgeBaseSpec{}, false
+		return tex.KnowledgeBaseSpec{}, false
 	}
 	if body.Name == nil || body.Description == nil || body.Curator == nil {
 		fail(w, http.StatusBadRequest, "invalid knowledge base spec: missing field")
-		return glen.KnowledgeBaseSpec{}, false
+		return tex.KnowledgeBaseSpec{}, false
 	}
-	spec := glen.KnowledgeBaseSpec{Name: *body.Name, Description: *body.Description, Guidance: body.Guidance, Curator: *body.Curator}
+	spec := tex.KnowledgeBaseSpec{Name: *body.Name, Description: *body.Description, Guidance: body.Guidance, Curator: *body.Curator}
 	msg := ""
 	switch {
 	case !kebab(spec.Name):
@@ -277,8 +277,8 @@ func kebab(name string) bool {
 	return ok
 }
 
-func readSpec(w http.ResponseWriter, r *http.Request) (glen.AgentSpec, bool) {
-	var spec glen.AgentSpec
+func readSpec(w http.ResponseWriter, r *http.Request) (tex.AgentSpec, bool) {
+	var spec tex.AgentSpec
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
@@ -309,7 +309,7 @@ func readSpec(w http.ResponseWriter, r *http.Request) (glen.AgentSpec, bool) {
 	return spec, true
 }
 
-func glenAgentRules(s glen.AgentSpec) string {
+func glenAgentRules(s tex.AgentSpec) string {
 	if !kebab(s.Agent) {
 		return fmt.Sprintf("agent name %q must be kebab-case", s.Agent)
 	}
@@ -355,7 +355,7 @@ func glenAgentRules(s glen.AgentSpec) string {
 			}
 		}
 		for i, on := range e.On {
-			if !slices.Contains(glen.NotifyOn, on) {
+			if !slices.Contains(tex.NotifyOn, on) {
 				return fmt.Sprintf("notify.email.on %q must be one of finished, failed, needs_you", on)
 			}
 			if slices.Contains(e.On[:i], on) {
@@ -368,7 +368,7 @@ func glenAgentRules(s glen.AgentSpec) string {
 	}
 	if s.Notify != nil && s.Notify.Slack != nil {
 		for i, on := range s.Notify.Slack.On {
-			if !slices.Contains(glen.SlackOn, on) {
+			if !slices.Contains(tex.SlackOn, on) {
 				return "notify.slack.on takes finished and failed: asks and held calls are posted to the channel whatever it says"
 			}
 			if slices.Contains(s.Notify.Slack.On[:i], on) {
@@ -402,7 +402,7 @@ var postToName = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 // notifyMembers is spec with notify.email.to as the org's members name
 // them, or Tex's refusal: of someone who is not a member, or, from an
 // API key, of an event on with no one to email.
-func (f *fakeGlen) notifyMembers(spec glen.AgentSpec) (glen.AgentSpec, string) {
+func (f *fakeGlen) notifyMembers(spec tex.AgentSpec) (tex.AgentSpec, string) {
 	if spec.Notify == nil || spec.Notify.Email == nil {
 		return spec, ""
 	}
@@ -429,7 +429,7 @@ func (f *fakeGlen) notifyMembers(spec glen.AgentSpec) (glen.AgentSpec, string) {
 	if len(missing) > 0 {
 		return spec, "notify.email.to names people who are not members of the org: " + strings.Join(missing, ", ") + "; Tex emails only its members"
 	}
-	spec.Notify = &glen.Notify{Email: &e, Slack: spec.Notify.Slack}
+	spec.Notify = &tex.Notify{Email: &e, Slack: spec.Notify.Slack}
 	return spec, ""
 }
 

@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type glenProvider struct {
@@ -29,7 +29,7 @@ type providerModel struct {
 }
 
 func (p *glenProvider) Metadata(_ context.Context, _ provider.MetadataRequest, resp *provider.MetadataResponse) {
-	resp.TypeName = "glen"
+	resp.TypeName = "tex"
 	resp.Version = p.version
 }
 
@@ -38,11 +38,11 @@ func (p *glenProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp 
 		Description: "Manages Tex agents, knowledge bases, tools and members through Tex's admin API.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				Description: "Tex's admin listener, such as https://glen.example.com. Defaults to GLEN_URL.",
+				Description: "Tex's admin listener, such as https://app.trytex.ai. Defaults to TEX_URL, or GLEN_URL.",
 				Optional:    true,
 			},
 			"api_key": schema.StringAttribute{
-				Description: "A Tex admin's personal API token, made in the console's Settings, under API tokens. Defaults to GLEN_API_KEY.",
+				Description: "A Tex admin's personal API token, made in the console's Settings, under API tokens. Defaults to TEX_API_KEY, or GLEN_API_KEY.",
 				Optional:    true,
 				Sensitive:   true,
 			},
@@ -56,21 +56,26 @@ func (p *glenProvider) Configure(ctx context.Context, req provider.ConfigureRequ
 	if resp.Diagnostics.HasError() || m.URL.IsUnknown() || m.APIKey.IsUnknown() {
 		return
 	}
-	url := setting(m.URL, "GLEN_URL", path.Root("url"), &resp.Diagnostics)
-	key := setting(m.APIKey, "GLEN_API_KEY", path.Root("api_key"), &resp.Diagnostics)
+	url := setting(m.URL, "TEX_URL", "GLEN_URL", path.Root("url"), &resp.Diagnostics)
+	key := setting(m.APIKey, "TEX_API_KEY", "GLEN_API_KEY", path.Root("api_key"), &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	resp.ResourceData = glen.NewClient(url, key)
+	resp.ResourceData = tex.NewClient(url, key)
 }
 
-func setting(v types.String, env string, at path.Path, diags *diag.Diagnostics) string {
+// setting is v, or when the block leaves it out, env, or else oldEnv,
+// the variable's name from before Glen became Tex.
+func setting(v types.String, env, oldEnv string, at path.Path, diags *diag.Diagnostics) string {
 	s := v.ValueString()
 	if v.IsNull() {
 		s = os.Getenv(env)
+		if s == "" {
+			s = os.Getenv(oldEnv)
+		}
 	}
 	if s == "" {
-		diags.AddAttributeError(at, "Missing Tex setting", "Set "+at.String()+" in the provider block or "+env+" in the environment.")
+		diags.AddAttributeError(at, "Missing Tex setting", "Set "+at.String()+" in the provider block, or "+env+" or "+oldEnv+" in the environment.")
 	}
 	return s
 }
@@ -83,18 +88,18 @@ func (p *glenProvider) DataSources(context.Context) []func() datasource.DataSour
 	return nil
 }
 
-func clientFrom(data any, diags *diag.Diagnostics) *glen.Client {
+func clientFrom(data any, diags *diag.Diagnostics) *tex.Client {
 	if data == nil {
 		return nil
 	}
-	c, ok := data.(*glen.Client)
+	c, ok := data.(*tex.Client)
 	if !ok {
-		diags.AddError("Provider bug", "the glen provider handed a resource something other than its client")
+		diags.AddError("Provider bug", "the tex provider handed a resource something other than its client")
 	}
 	return c
 }
 
-func requireClient(c *glen.Client, diags *diag.Diagnostics) bool {
+func requireClient(c *tex.Client, diags *diag.Diagnostics) bool {
 	if c == nil {
 		diags.AddError("Tex provider not configured", "The provider's url or api_key is not known yet, so it cannot call Tex.")
 		return false
@@ -103,7 +108,7 @@ func requireClient(c *glen.Client, diags *diag.Diagnostics) bool {
 }
 
 func glenMessage(err error) string {
-	var e *glen.Error
+	var e *tex.Error
 	if errors.As(err, &e) {
 		return e.Message
 	}

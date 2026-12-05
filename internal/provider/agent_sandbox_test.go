@@ -10,14 +10,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
-const webAddr = "glen_agent.web"
+const webAddr = "tex_agent.web"
 
 func sandboxConfig(sandbox string) string {
 	return fmt.Sprintf(`
-resource "glen_agent" "web" {
+resource "tex_agent" "web" {
   name         = "web-reader"
   instructions = "Read the advisories.\n"
   model        = "claude-opus-5-5"
@@ -25,8 +25,8 @@ resource "glen_agent" "web" {
 `, sandbox)
 }
 
-func webSpec(sandbox glen.Sandbox) glen.AgentSpec {
-	return glen.AgentSpec{Agent: "web-reader", Instructions: "Read the advisories.\n", Harness: "claude-code", Model: "claude-opus-5-5", Sandbox: sandbox}
+func webSpec(sandbox tex.Sandbox) tex.AgentSpec {
+	return tex.AgentSpec{Agent: "web-reader", Instructions: "Read the advisories.\n", Harness: "claude-code", Model: "claude-opus-5-5", Sandbox: sandbox}
 }
 
 func TestAgentSandboxEgressAndWebSearch(t *testing.T) {
@@ -37,7 +37,7 @@ func TestAgentSandboxEgressAndWebSearch(t *testing.T) {
     web_search = true
   }
 `
-	opened := glen.Sandbox{Egress: []string{"api.github.com", "*.githubusercontent.com"}, WebSearch: true}
+	opened := tex.Sandbox{Egress: []string{"api.github.com", "*.githubusercontent.com"}, WebSearch: true}
 	eachBackend(t, func(t *testing.T, b backend) {
 		b.test(t, resource.TestCase{
 			CheckDestroy: b.agentGone("web-reader"),
@@ -56,7 +56,7 @@ func TestAgentSandboxEgressAndWebSearch(t *testing.T) {
 				{
 					// Someone narrows the list and turns search off in the console.
 					PreConfig: func() {
-						if _, err := b.api.PutAgent(context.Background(), webSpec(glen.Sandbox{Egress: []string{"api.github.com"}})); err != nil {
+						if _, err := b.api.PutAgent(context.Background(), webSpec(tex.Sandbox{Egress: []string{"api.github.com"}})); err != nil {
 							t.Fatal(err)
 						}
 					},
@@ -71,7 +71,7 @@ func TestAgentSandboxEgressAndWebSearch(t *testing.T) {
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(webAddr, plancheck.ResourceActionUpdate)},
 					},
-					Check: b.glenHas(webSpec(glen.Sandbox{}), 4),
+					Check: b.glenHas(webSpec(tex.Sandbox{}), 4),
 				},
 			},
 		})
@@ -112,7 +112,7 @@ func coderConfig(model, harness string) string {
 		h = fmt.Sprintf("  harness      = %q\n", harness)
 	}
 	return fmt.Sprintf(`
-resource "glen_agent" "coder" {
+resource "tex_agent" "coder" {
   name         = "coder"
   instructions = "Fix the bug.\n"
   model        = %q
@@ -125,7 +125,7 @@ func TestAgentHarnessLeftOutIsGlensChoice(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		b.test(t, resource.TestCase{
 			Steps: []resource.TestStep{
-				{Config: b.config(coderConfig("gpt-6-luna", "")), Check: b.glenPicksHarness("glen_agent.coder", "coder")},
+				{Config: b.config(coderConfig("gpt-6-luna", "")), Check: b.glenPicksHarness("tex_agent.coder", "coder")},
 				{
 					Config: b.config(coderConfig("gpt-6-luna", "")),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -136,17 +136,17 @@ func TestAgentHarnessLeftOutIsGlensChoice(t *testing.T) {
 					Config: b.config(coderConfig("claude-opus-5-5", "")),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
 						PreApply: []plancheck.PlanCheck{
-							plancheck.ExpectResourceAction("glen_agent.coder", plancheck.ResourceActionUpdate),
-							plancheck.ExpectUnknownValue("glen_agent.coder", tfjsonpath.New("harness")),
+							plancheck.ExpectResourceAction("tex_agent.coder", plancheck.ResourceActionUpdate),
+							plancheck.ExpectUnknownValue("tex_agent.coder", tfjsonpath.New("harness")),
 						},
 					},
 					Check: resource.ComposeTestCheckFunc(
-						b.glenPicksHarness("glen_agent.coder", "coder"),
-						resource.TestCheckResourceAttr("glen_agent.coder", "harness", "claude-code"),
+						b.glenPicksHarness("tex_agent.coder", "coder"),
+						resource.TestCheckResourceAttr("tex_agent.coder", "harness", "claude-code"),
 					),
 				},
 				{
-					ResourceName:                         "glen_agent.coder",
+					ResourceName:                         "tex_agent.coder",
 					ImportState:                          true,
 					ImportStateId:                        "coder",
 					ImportStateVerify:                    true,
@@ -167,7 +167,7 @@ func TestAgentOnAnOpenAIModelRunsOnCodexWhereGlenSaysSo(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: b.config(coderConfig("gpt-6-luna", "")),
-				Check:  resource.TestCheckResourceAttr("glen_agent.coder", "harness", "codex"),
+				Check:  resource.TestCheckResourceAttr("tex_agent.coder", "harness", "codex"),
 			},
 			{
 				Config: b.config(coderConfig("gpt-6-luna", "codex")),

@@ -15,11 +15,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type agentResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -61,11 +61,11 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Computed:    true,
 			},
 			"knowledge_base": schema.StringAttribute{
-				Description: "The glen_knowledge_base this agent reads, usually glen_knowledge_base.<name>.name. Tex refuses the apply if no such knowledge base exists.",
+				Description: "The tex_knowledge_base this agent reads, usually tex_knowledge_base.<name>.name. Tex refuses the apply if no such knowledge base exists.",
 				Optional:    true,
 			},
 			"allowed_message_senders": schema.ListAttribute{
-				Description: "The roles whose members may message this agent, usually glen_role.<name>.name: start it, reply to it, answer its questions, allow or deny its held tool calls and stop it. Its admins always may, and member names everyone in the org. Unset, every member may message it, only admins allow its held calls, and admins are told of its asks; set, only the roles' members and admins may message it, and the roles' members are told. Tex refuses the apply if the org has no such role.",
+				Description: "The roles whose members may message this agent, usually tex_role.<name>.name: start it, reply to it, answer its questions, allow or deny its held tool calls and stop it. Its admins always may, and member names everyone in the org. Unset, every member may message it, only admins allow its held calls, and admins are told of its asks; set, only the roles' members and admins may message it, and the roles' members are told. Tex refuses the apply if the org has no such role.",
 				ElementType: types.StringType,
 				Optional:    true,
 			},
@@ -89,7 +89,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Description: "What the agent may use in its sandbox.",
 				Attributes: map[string]schema.Attribute{
 					"mcp": schema.ListNestedAttribute{
-						Description: "The tools the agent uses, by name: a glen_tool, usually glen_tool.<name>.name, or an MCP server this deployment has.",
+						Description: "The tools the agent uses, by name: a tex_tool, usually tex_tool.<name>.name, or an MCP server this deployment has.",
 						Optional:    true,
 						NestedObject: schema.NestedAttributeObject{
 							Attributes: map[string]schema.Attribute{
@@ -105,7 +105,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 										"Tex refuses it while a CLI tool of the same service the agent has sends every request with its credential.",
 									ElementType: types.StringType,
 									Optional:    true,
-									Validators:  []validator.Map{valuesOneOf(glen.ToolPolicies)},
+									Validators:  []validator.Map{valuesOneOf(tex.ToolPolicies)},
 								},
 							},
 						},
@@ -137,7 +137,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 						Description: "Email to the org's members.",
 						Attributes: map[string]schema.Attribute{
 							"to": schema.ListAttribute{
-								Description: "Required in an email block. The org members Tex emails, by their sign-in address, usually glen_member.<name>.email. Tex refuses the apply if one is not a member of the org, or if on names an event and to names no one.",
+								Description: "Required in an email block. The org members Tex emails, by their sign-in address, usually tex_member.<name>.email. Tex refuses the apply if one is not a member of the org, or if on names an event and to names no one.",
 								ElementType: types.StringType,
 								Optional:    true,
 							},
@@ -145,7 +145,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 								Description: "What Tex emails them on, each at most once: finished (a session settled done, with no ask open), failed (a session failed, not stopped by a budget) and needs_you (it asked, Tex held one of its calls, or a budget stopped it). Unset or empty, Tex emails them on none.",
 								ElementType: types.StringType,
 								Optional:    true,
-								Validators:  []validator.List{eachOnceOf(glen.NotifyOn)},
+								Validators:  []validator.List{eachOnceOf(tex.NotifyOn)},
 							},
 						},
 					},
@@ -160,7 +160,7 @@ func (r *agentResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 								Description: "The endings also posted to the channel, each at most once, with the session's last message and a link to it: finished (a session settled done, with no ask open) and failed (a session failed, not stopped by a budget). Unset or empty, only asks and held calls are posted.",
 								ElementType: types.StringType,
 								Optional:    true,
-								Validators:  []validator.List{eachOnceOf(glen.SlackOn)},
+								Validators:  []validator.List{eachOnceOf(tex.SlackOn)},
 							},
 							"post_to": schema.MapNestedAttribute{
 								Description: "Channels the agent may post to at any time with Tex's slack_post tool, as Tex's app, keyed by the name the agent calls each by: lowercase letters, digits, - and _, at most 40, and at most 20 channels. The agent picks among them and cannot post anywhere else. Tex's app must be in each channel. A reply in a post's thread is the session's next message.",
@@ -245,12 +245,12 @@ func (r *agentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 }
 
 // withToolsGlenHas leaves out of spec's tools.mcp each tool Tex has no
-// record of, so a plan that creates a glen_tool and the agent that uses it
+// record of, so a plan that creates a tex_tool and the agent that uses it
 // passes. Tex checks those at apply, after Terraform has made the tool.
-func (r *agentResource) withToolsGlenHas(ctx context.Context, spec glen.AgentSpec) glen.AgentSpec {
-	has := []glen.McpUse{}
+func (r *agentResource) withToolsGlenHas(ctx context.Context, spec tex.AgentSpec) tex.AgentSpec {
+	has := []tex.McpUse{}
 	for _, u := range spec.Tools.MCP {
-		if _, err := r.client.GetTool(ctx, u.Server); !validToolName(u.Server) || !glen.IsNotFound(err) {
+		if _, err := r.client.GetTool(ctx, u.Server); !validToolName(u.Server) || !tex.IsNotFound(err) {
 			has = append(has, u)
 		}
 	}
@@ -269,7 +269,7 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 		resp.Diagnostics.AddError("Agent already exists",
 			fmt.Sprintf("Tex already has an agent named %q. Import it with `terraform import <address> %s` to manage it here.", name, name))
 		return
-	} else if !glen.IsNotFound(err) {
+	} else if !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Reading agent "+name, glenMessage(err))
 		return
 	}
@@ -303,7 +303,7 @@ func (r *agentResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 	a, err := r.client.GetAgent(ctx, m.Name.ValueString())
-	if glen.IsNotFound(err) {
+	if tex.IsNotFound(err) {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -320,7 +320,7 @@ func (r *agentResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteAgent(ctx, name.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteAgent(ctx, name.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Deleting agent "+name.ValueString(), glenMessage(err))
 	}
 }

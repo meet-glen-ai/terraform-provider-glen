@@ -32,8 +32,8 @@ func (b backend) glenHasPolicy(function, want string) resource.TestCheckFunc {
 
 func policyConfig(policy string) string {
 	return ticketsConfig("https://tickets.example/mcp") + fmt.Sprintf(`
-resource "glen_tool_policy" "close" {
-  tool     = glen_tool.tickets.name
+resource "tex_tool_policy" "close" {
+  tool     = tex_tool.tickets.name
   function = "close_ticket"
   policy   = %q
 }
@@ -50,18 +50,18 @@ func TestToolPolicyIsSetChangedImportedAndPutBackOnDestroy(t *testing.T) {
 					Config: b.config(policyConfig("approve")),
 					Check: resource.ComposeTestCheckFunc(
 						b.glenHasPolicy("close_ticket", "approve"),
-						resource.TestCheckResourceAttrSet("glen_tool_policy.close", "set_by"),
+						resource.TestCheckResourceAttrSet("tex_tool_policy.close", "set_by"),
 					),
 				},
 				{
 					Config: b.config(policyConfig("never")),
 					ConfigPlanChecks: resource.ConfigPlanChecks{
-						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("glen_tool_policy.close", plancheck.ResourceActionUpdate)},
+						PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("tex_tool_policy.close", plancheck.ResourceActionUpdate)},
 					},
 					Check: b.glenHasPolicy("close_ticket", "never"),
 				},
 				{
-					ResourceName:                         "glen_tool_policy.close",
+					ResourceName:                         "tex_tool_policy.close",
 					ImportState:                          true,
 					ImportStateId:                        "tickets/close_ticket",
 					ImportStateVerify:                    true,
@@ -99,7 +99,7 @@ func TestToolPolicyIsCheckedAtPlanAndGlenRefusesAnUnknownTool(t *testing.T) {
 					ExpectError: saying(`policy "sometimes" is not auto, approve or never.`),
 				},
 				{
-					Config:      b.config("resource \"glen_tool_policy\" \"x\" {\n  tool     = \"nowhere\"\n  function = \"f\"\n  policy   = \"never\"\n}\n"),
+					Config:      b.config("resource \"tex_tool_policy\" \"x\" {\n  tool     = \"nowhere\"\n  function = \"f\"\n  policy   = \"never\"\n}\n"),
 					ExpectError: saying("no tool named nowhere"),
 				},
 			},

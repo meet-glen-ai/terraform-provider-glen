@@ -10,7 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // sendersConfig is the role security held by members, and an agent
@@ -21,17 +21,17 @@ func sendersConfig(members ...string) string {
 		quoted[i] = fmt.Sprintf("%q", m)
 	}
 	return fmt.Sprintf(`
-resource "glen_role" "security" {
+resource "tex_role" "security" {
   name        = "security"
   description = "Allows the triage agent's actions."
   members     = [%s]
 }
 
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "triage"
   instructions = "Triage the alert.\n"
   model        = "claude-opus-5-5"
-  allowed_message_senders = [glen_role.security.name]
+  allowed_message_senders = [tex_role.security.name]
 }
 `, strings.Join(quoted, ", "))
 }
@@ -64,7 +64,7 @@ func (b backend) glenAgentSenders(agent string, want ...string) resource.TestChe
 
 func (b backend) roleGone(name string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		if _, err := b.api.GetRole(context.Background(), name); !glen.IsNotFound(err) {
+		if _, err := b.api.GetRole(context.Background(), name); !tex.IsNotFound(err) {
 			return fmt.Errorf("role %s: want 404, got %v", name, err)
 		}
 		return nil
@@ -96,7 +96,7 @@ func TestRoleHeldByMembersNamedByAnAgent(t *testing.T) {
 					Check:  b.glenHasRole("security", "Allows the triage agent's actions."),
 				},
 				{
-					ResourceName:                         "glen_role.security",
+					ResourceName:                         "tex_role.security",
 					ImportState:                          true,
 					ImportStateId:                        "security",
 					ImportStateVerify:                    true,
@@ -122,7 +122,7 @@ func TestRoleAnAgentNamesStays(t *testing.T) {
 					// The agent outlives the apply, so the role it names does too.
 					Config: b.config(`
 removed {
-  from = glen_agent.triage
+  from = tex_agent.triage
   lifecycle {
     destroy = false
   }
@@ -133,14 +133,14 @@ removed {
 				{
 					Config: b.config(`
 removed {
-  from = glen_agent.triage
+  from = tex_agent.triage
   lifecycle {
     destroy = false
   }
 }
 
 removed {
-  from = glen_role.security
+  from = tex_role.security
   lifecycle {
     destroy = false
   }
@@ -158,7 +158,7 @@ func TestAgentAllowedMessageSendersMustBeRoles(t *testing.T) {
 	eachBackend(t, func(t *testing.T, b backend) {
 		b.test(t, resource.TestCase{Steps: []resource.TestStep{{
 			Config: b.config(`
-resource "glen_agent" "triage" {
+resource "tex_agent" "triage" {
   name         = "triage"
   instructions = "Triage the alert.\n"
   model        = "claude-opus-5-5"
@@ -179,7 +179,7 @@ func TestRoleConfigIsCheckedAtPlan(t *testing.T) {
 		{"on--call", `is\s+not\s+a\s+role\s+name`},
 	} {
 		b.test(t, resource.TestCase{Steps: []resource.TestStep{{
-			Config:      b.config(fmt.Sprintf("resource \"glen_role\" \"x\" {\n  name = %q\n}\n", c.name)),
+			Config:      b.config(fmt.Sprintf("resource \"tex_role\" \"x\" {\n  name = %q\n}\n", c.name)),
 			ExpectError: regexp.MustCompile(c.want),
 		}}})
 	}

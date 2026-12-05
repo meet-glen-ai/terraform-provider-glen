@@ -2,13 +2,13 @@
 
 [Tex](https://trytex.ai) runs teams of background agents for your org
 and turns every run into knowledge. This provider keeps your Tex org as
-code: each agent is a `glen_agent`, each knowledge base a
-`glen_knowledge_base`, each feed its agents start on a `glen_feed`, each
-of the org's tools a `glen_tool`, each of its
-people a `glen_member`, each of its own roles a `glen_role`, each policy
-on a tool's function a `glen_tool_policy`, the org's model keys
-`glen_model_key`, its GitHub webhook secret `glen_github_webhook_secret`,
-and its auto refill `glen_auto_refill`.
+code: each agent is a `tex_agent`, each knowledge base a
+`tex_knowledge_base`, each feed its agents start on a `tex_feed`, each
+of the org's tools a `tex_tool`, each of its
+people a `tex_member`, each of its own roles a `tex_role`, each policy
+on a tool's function a `tex_tool_policy`, the org's model keys
+`tex_model_key`, its GitHub webhook secret `tex_github_webhook_secret`,
+and its auto refill `tex_auto_refill`.
 `terraform plan` shows what would change, and `terraform apply` changes
 it through Tex's admin API.
 
@@ -27,16 +27,16 @@ it through Tex's admin API.
 ```hcl
 terraform {
   required_providers {
-    glen = {
-      source  = "meet-glen-ai/glen"
-      version = "~> 0.1"
+    tex = {
+      source  = "try-tex-ai/tex"
+      version = "~> 0.3"
     }
   }
 }
 
-provider "glen" {
-  url = "https://app.meetglen.ai"
-  # api_key comes from GLEN_API_KEY, kept out of the file.
+provider "tex" {
+  url = "https://app.trytex.ai"
+  # api_key comes from TEX_API_KEY, kept out of the file.
 }
 ```
 
@@ -44,20 +44,20 @@ Run `terraform init` to install the provider from the Terraform registry.
 
 | Setting | Environment variable | Notes |
 |---|---|---|
-| `url` | `GLEN_URL` | Tex's API, as the console's Settings shows it under API and Terraform. |
-| `api_key` | `GLEN_API_KEY` | An admin's personal API token, `glenpat_...`. Sensitive. |
+| `url` | `TEX_URL`, or `GLEN_URL` | Tex's API, as the console's Settings shows it under API and Terraform. |
+| `api_key` | `TEX_API_KEY`, or `GLEN_API_KEY` | An admin's personal API token, `glenpat_...`. Sensitive. |
 
 Terraform does not save provider settings in state, so the token can come
 from an ephemeral value, such as a secret manager's:
 
 ```hcl
-ephemeral "aws_secretsmanager_secret_version" "glen_token" {
-  secret_id = "glen/terraform-token"
+ephemeral "aws_secretsmanager_secret_version" "tex_token" {
+  secret_id = "tex/terraform-token"
 }
 
-provider "glen" {
-  url     = "https://app.meetglen.ai"
-  api_key = ephemeral.aws_secretsmanager_secret_version.glen_token.secret_string
+provider "tex" {
+  url     = "https://app.trytex.ai"
+  api_key = ephemeral.aws_secretsmanager_secret_version.tex_token.secret_string
 }
 ```
 
@@ -69,7 +69,7 @@ base's page in the console shows its resource, ready to copy.
 ## Define an agent
 
 ```hcl
-resource "glen_agent" "alert_triage" {
+resource "tex_agent" "alert_triage" {
   name         = "alert-triage"
   instructions = file("${path.module}/alert-triage.md")
   model        = "claude-opus-5-5"
@@ -102,12 +102,12 @@ resource "glen_agent" "alert_triage" {
 | `instructions` | Required. The text, not a path; use `file()`. |
 | `model` | Required. |
 | `harness` | Optional. Unset, Tex picks it and the attribute holds Tex's choice: `claude-code` for a Claude model, and `codex` for an OpenAI model on a Tex that runs Codex. Set it only to pin one Tex would also pick. |
-| `trigger` | Repeated block. Each sets exactly one of `schedule` (five-field cron, UTC), `feed` (a feed's name, usually `glen_feed.<name>.name`, or one the deployment polls) and `webhook` (`<source>:<event>`, such as `github:pull_request`). Messages need no trigger: any member can message any agent with their own token. |
-| `tools` | Block. `mcp`: the tools the agent uses, a list of `{ server, as, policies }`, where `server` is a tool's name, usually `glen_tool.<name>.name`, `as` is `user`, `agent` or `service` (unset), and `policies` holds back the tool's functions for this agent, by function name: `approve` (a call waits for a person's approval in its session) or `never` (Tex refuses it). A function gets the stricter of the agent's policy and the org's, which admins set with `glen_tool_policy` or on the tool's page in the console, so an agent makes one stricter, never looser. Tex refuses a policy while a CLI tool of the same service that the agent has sends every request with its credential. See [Define a tool](#define-a-tool). |
+| `trigger` | Repeated block. Each sets exactly one of `schedule` (five-field cron, UTC), `feed` (a feed's name, usually `tex_feed.<name>.name`, or one the deployment polls) and `webhook` (`<source>:<event>`, such as `github:pull_request`). Messages need no trigger: any member can message any agent with their own token. |
+| `tools` | Block. `mcp`: the tools the agent uses, a list of `{ server, as, policies }`, where `server` is a tool's name, usually `tex_tool.<name>.name`, `as` is `user`, `agent` or `service` (unset), and `policies` holds back the tool's functions for this agent, by function name: `approve` (a call waits for a person's approval in its session) or `never` (Tex refuses it). A function gets the stricter of the agent's policy and the org's, which admins set with `tex_tool_policy` or on the tool's page in the console, so an agent makes one stricter, never looser. Tex refuses a policy while a CLI tool of the same service that the agent has sends every request with its credential. See [Define a tool](#define-a-tool). |
 | `sandbox` | Block. `image`: a container image for the sandbox. `egress`: the hosts the sandbox may connect to, besides Tex: a hostname such as `api.github.com`, or `*.` and a domain such as `*.githubusercontent.com`; unset, it reaches Tex only. `web_search`: the model provider's server-side web search, which runs at the provider, past the egress list; off when unset. |
 | `budget` | Block. `tokens_per_session`, `sessions_per_day` and `max_turns`. |
-| `notify` | Block. `email`, a block: `to`, required, the org members Tex emails, by their sign-in address, usually `glen_member.<name>.email`; and `on`, what it emails them on, each at most once: `finished` (a session settled done, with no ask open), `failed` (a session failed, not stopped by a budget) and `needs_you` (it asked, Tex held one of its calls, or a budget stopped it). Unset, Tex emails no one. Tex refuses an address that is not a member's. |
-| `knowledge_base` | The knowledge base the agent reads, usually `glen_knowledge_base.<name>.name`. |
+| `notify` | Block. `email`, a block: `to`, required, the org members Tex emails, by their sign-in address, usually `tex_member.<name>.email`; and `on`, what it emails them on, each at most once: `finished` (a session settled done, with no ask open), `failed` (a session failed, not stopped by a budget) and `needs_you` (it asked, Tex held one of its calls, or a budget stopped it). Unset, Tex emails no one. Tex refuses an address that is not a member's. |
+| `knowledge_base` | The knowledge base the agent reads, usually `tex_knowledge_base.<name>.name`. |
 | `version` | Computed. The agent's version in Tex. |
 
 `terraform plan` asks Tex to check each changed agent, so plan fails on
@@ -122,7 +122,7 @@ as one to create.
 To manage an agent that already exists in Tex, import it by name:
 
 ```sh
-terraform import glen_agent.alert_triage alert-triage
+terraform import tex_agent.alert_triage alert-triage
 ```
 
 Creating an agent whose name Tex already has fails and asks you to import
@@ -135,7 +135,7 @@ A knowledge base is the files that the agents which name it read, at
 which Tex runs, and the curator is its only writer.
 
 ```hcl
-resource "glen_knowledge_base" "secops" {
+resource "tex_knowledge_base" "secops" {
   name        = "secops"
   description = "What the security operations agents know about our hosts, alerts and people."
   guidance    = file("${path.module}/secops-knowledge-base.md")
@@ -146,9 +146,9 @@ resource "glen_knowledge_base" "secops" {
   }
 }
 
-resource "glen_agent" "alert_triage" {
+resource "tex_agent" "alert_triage" {
   name           = "alert-triage"
-  knowledge_base = glen_knowledge_base.secops.name
+  knowledge_base = tex_knowledge_base.secops.name
   # instructions, model, triggers, tools, as above
 }
 ```
@@ -162,7 +162,7 @@ resource "glen_agent" "alert_triage" {
 | `version` | Computed. The knowledge base's version in Tex. |
 
 A new knowledge base has no pages. Plan, refresh and import work as for
-agents: `terraform import glen_knowledge_base.secops secops`.
+agents: `terraform import tex_knowledge_base.secops secops`.
 
 At plan, Tex checks only that an agent's `knowledge_base` is a knowledge
 base name, so the first plan of a new knowledge base and its agents works.
@@ -182,17 +182,17 @@ CISA's known-exploited list. Each new entry is a message to every agent
 whose trigger names the feed.
 
 ```hcl
-resource "glen_feed" "zero_wire" {
+resource "tex_feed" "zero_wire" {
   name     = "zero-wire"
   format   = "rss"
   url      = "https://radar.cloudflare.com/zero-wire/feed"
   baseline = false
 }
 
-resource "glen_agent" "intel" {
+resource "tex_agent" "intel" {
   name = "intel"
   trigger {
-    feed = glen_feed.zero_wire.name
+    feed = tex_feed.zero_wire.name
   }
   # instructions, model, tools, as above
 }
@@ -212,12 +212,12 @@ every minute for one, so an agent created after its feed starts on it
 within a minute. Tex
 refuses to delete a feed while an agent's trigger names it. Terraform
 destroys the agents first when their triggers reference
-`glen_feed.<name>.name`; an agent that names the feed as a plain string,
+`tex_feed.<name>.name`; an agent that names the feed as a plain string,
 or one made outside this configuration, still blocks the delete. Renaming
 a feed replaces it, and the old one is deleted before the agents move to
 the new name unless the feed sets `lifecycle { create_before_destroy =
 true }`. Import works as for agents:
-`terraform import glen_feed.zero_wire zero-wire`.
+`terraform import tex_feed.zero_wire zero-wire`.
 
 ## Define a tool
 
@@ -227,12 +227,12 @@ The console shows the org's tools under Tools. An agent names a tool in
 `tools.mcp`:
 
 ```hcl
-resource "glen_tool" "tickets" {
+resource "tex_tool" "tickets" {
   name = "tickets"
   url  = "https://tickets.example.com/mcp"
 }
 
-resource "glen_tool" "notion" {
+resource "tex_tool" "notion" {
   name = "notion"
   url  = "https://mcp.notion.com/mcp"
 
@@ -241,7 +241,7 @@ resource "glen_tool" "notion" {
   connect {}
 }
 
-resource "glen_tool" "datadog" {
+resource "tex_tool" "datadog" {
   name = "datadog"
   url  = "https://mcp.datadoghq.com/mcp"
 
@@ -254,7 +254,7 @@ resource "glen_tool" "datadog" {
   credential_wo_version = 1
 }
 
-resource "glen_tool" "github" {
+resource "tex_tool" "github" {
   name = "github"
 
   cli {
@@ -276,7 +276,7 @@ resource "glen_tool" "github" {
 # these requests with the token. On github.com it refuses the rest, a push
 # included; on api.github.com it sends the rest with no token, so public
 # reads still work.
-resource "glen_tool" "app_source" {
+resource "tex_tool" "app_source" {
   name = "app-source"
 
   cli {
@@ -301,16 +301,16 @@ resource "glen_tool" "app_source" {
   }
 }
 
-resource "glen_agent" "alert_triage" {
+resource "tex_agent" "alert_triage" {
   name = "alert-triage"
   # instructions, model, triggers, as above
 
   tools {
     mcp = [
-      { server = glen_tool.tickets.name },
-      { server = glen_tool.datadog.name },
-      { server = glen_tool.notion.name, as = "user" },
-      { server = glen_tool.github.name, as = "agent" },
+      { server = tex_tool.tickets.name },
+      { server = tex_tool.datadog.name },
+      { server = tex_tool.notion.name, as = "user" },
+      { server = tex_tool.github.name, as = "agent" },
     ]
   }
 }
@@ -346,7 +346,7 @@ anyone's connection. An agent that names a tool people sign in to takes
 Tex refuses to change the url or the provider of a tool people sign in
 to, since their connections were made for that address. Replace the tool
 instead, such as with `terraform apply -replace`. Refresh, drift and
-`terraform import glen_tool.tickets tickets` work as for agents.
+`terraform import tex_tool.tickets tickets` work as for agents.
 
 At plan, Tex checks an agent's `tools.mcp` against the tools it already
 has, so one apply can create a tool and the agents that use it. At apply,
@@ -354,7 +354,7 @@ Tex refuses an agent that names a tool it does not have. Deleting a
 tool first saves each agent that uses it without it, as the console's
 delete does, and the apply warns naming those agents. `terraform destroy`
 deletes the agents of this config first when they reference the tool as
-`glen_tool.<name>.name`. A tool's policies go with it.
+`tex_tool.<name>.name`. A tool's policies go with it.
 
 ## Define a member
 
@@ -362,7 +362,7 @@ A member is a person of the org the provider's token belongs to, with
 their role.
 
 ```hcl
-resource "glen_member" "ana" {
+resource "tex_member" "ana" {
   email = "ana@example.com"
   role  = "admin"
 }
@@ -379,7 +379,7 @@ an invitation not yet accepted is sent again with the new role.
 Destroying a member ends the membership, with the person's console logins
 and API tokens, or revokes the invitation. Tex refuses to demote or
 remove the org's last admin. A person who is already a member or invited
-is imported by email: `terraform import glen_member.ana ana@example.com`.
+is imported by email: `terraform import tex_member.ana ana@example.com`.
 
 ## Define a role and who may message an agent
 
@@ -393,15 +393,15 @@ digest of its asks. Unset, every member may message the agent, only its
 admins allow its held calls, and the admins are the ones told.
 
 ```hcl
-resource "glen_role" "security" {
+resource "tex_role" "security" {
   name        = "security"
   description = "Allows containment."
-  members     = [glen_member.ana.email]
+  members     = [tex_member.ana.email]
 }
 
-resource "glen_agent" "alert_triage" {
+resource "tex_agent" "alert_triage" {
   name                    = "alert-triage"
-  allowed_message_senders = [glen_role.security.name]
+  allowed_message_senders = [tex_role.security.name]
   # instructions, model, triggers, tools, as above
 }
 ```
@@ -412,17 +412,17 @@ resource "glen_agent" "alert_triage" {
 | `description` | Optional, up to 300 characters. What the role is for. |
 | `members` | Optional set of emails, exactly who holds the role. Each must already be a member of the org: an invitation holds no role until it is accepted. Unset, Terraform leaves who holds the role to the console. |
 
-On `glen_agent`, `allowed_message_senders` is an optional list of role
+On `tex_agent`, `allowed_message_senders` is an optional list of role
 names; `member` names everyone in the org. Tex refuses an agent naming a role the org
 does not have, and refuses to delete a role while an agent names it, so
 `terraform destroy` deletes the agents first. Tex keeps every change to
 a role, who made it and when. A role is imported by name:
-`terraform import glen_role.security security`.
+`terraform import tex_role.security security`.
 
 ## Set a model key
 
 ```hcl
-resource "glen_model_key" "anthropic" {
+resource "tex_model_key" "anthropic" {
   model_provider = "anthropic"
   key_wo         = var.anthropic_api_key # an ephemeral variable
   key_wo_version = 1
@@ -438,7 +438,7 @@ resource "glen_model_key" "anthropic" {
 
 Destroying it removes the org's key of that provider; a refresh that finds
 none set shows it as one to create. `terraform import
-glen_model_key.anthropic anthropic` brings in a key set in the console.
+tex_model_key.anthropic anthropic` brings in a key set in the console.
 
 ## Set a tool policy
 
@@ -448,8 +448,8 @@ session, `never` refuses it. An agent's own `policies` can only make a
 function stricter. The provider's token must be an admin's.
 
 ```hcl
-resource "glen_tool_policy" "close_ticket" {
-  tool     = glen_tool.tickets.name
+resource "tex_tool_policy" "close_ticket" {
+  tool     = tex_tool.tickets.name
   function = "close_ticket"
   policy   = "approve"
 }
@@ -464,7 +464,7 @@ resource "glen_tool_policy" "close_ticket" {
 
 A policy changed on the tool's page shows in the next plan. Destroying the
 resource puts the function back on its tool's default. `terraform import
-glen_tool_policy.close_ticket tickets/close_ticket` brings in a policy set
+tex_tool_policy.close_ticket tickets/close_ticket` brings in a policy set
 in the console.
 
 ## Set the GitHub webhook secret
@@ -475,7 +475,7 @@ deliveries. An org has one, so declare at most one. The provider's token
 must be an admin's.
 
 ```hcl
-resource "glen_github_webhook_secret" "org" {
+resource "tex_github_webhook_secret" "org" {
   secret_wo         = var.github_webhook_secret # an ephemeral variable
   secret_wo_version = 1
 }
@@ -490,7 +490,7 @@ resource "glen_github_webhook_secret" "org" {
 
 Destroying it removes the secret, and Tex then refuses every delivery; a
 refresh that finds none set shows it as one to create. `terraform import
-glen_github_webhook_secret.org github` brings in one set in the console.
+tex_github_webhook_secret.org github` brings in one set in the console.
 
 ## Set auto refill
 
@@ -499,7 +499,7 @@ with the card saved at the org's last top-up. An org has one auto refill,
 so declare at most one. The provider's token must be an admin's.
 
 ```hcl
-resource "glen_auto_refill" "org" {
+resource "tex_auto_refill" "org" {
   enabled      = true
   below_cents  = 1000  # $10
   amount_cents = 5000  # $50
@@ -518,9 +518,34 @@ resource "glen_auto_refill" "org" {
 A change made on the console's Billing page shows in the next plan, and
 the apply after it sets the values back. Destroying the resource leaves
 the org's auto refill as it is, on or off: to stop refills, apply
-`enabled = false` first. `terraform import glen_auto_refill.org
+`enabled = false` first. `terraform import tex_auto_refill.org
 org` brings in the org's current settings; any id works. Top-ups and the
 card stay in the console, since a person pays them.
+
+## Moving from meet-glen-ai/glen
+
+A configuration written for `meet-glen-ai/glen` uses `glen_*` resources.
+Each `tex_*` resource takes over its `glen_*` resource's state, so
+nothing in Tex is replaced. With Terraform 1.8 or later:
+
+1. In `required_providers`, replace `glen = { source = "meet-glen-ai/glen" }`
+   with `tex = { source = "try-tex-ai/tex" }`, and rename the
+   `provider "glen"` block to `provider "tex"`.
+2. Rename each resource from `glen_*` to `tex_*`, along with every
+   reference to it, and add a `moved` block for each:
+
+   ```hcl
+   moved {
+     from = glen_agent.alert_triage
+     to   = tex_agent.alert_triage
+   }
+   ```
+
+3. Run `terraform init`, then `terraform plan`. The plan moves each
+   resource and changes nothing. Apply it, and the `moved` blocks can go.
+
+The provider reads `GLEN_URL` and `GLEN_API_KEY` when `TEX_URL` and
+`TEX_API_KEY` are unset.
 
 ## What stays in the console
 
@@ -533,7 +558,7 @@ console.
 Building needs Go 1.25 or later.
 
 ```sh
-go build -o "$HOME/go/bin/terraform-provider-glen" .
+go build -o "$HOME/go/bin/terraform-provider-tex" .
 ```
 
 To use that binary instead of the registry's, add this to
@@ -543,7 +568,7 @@ and skip `terraform init` for this provider:
 ```hcl
 provider_installation {
   dev_overrides {
-    "meet-glen-ai/glen" = "/home/you/go/bin"
+    "try-tex-ai/tex" = "/home/you/go/bin"
   }
   direct {}
 }

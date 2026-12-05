@@ -2,6 +2,7 @@
 # a SHA256SUMS file signed with the release GPG key, and the registry
 # manifest. https://developer.hashicorp.com/terraform/registry/providers/publishing
 version: 2
+project_name: terraform-provider-tex
 before:
   hooks:
     - go mod tidy

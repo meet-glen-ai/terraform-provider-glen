@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // fakeRole is one of the org's own roles, as Tex keeps it.
@@ -21,16 +21,16 @@ func (f *fakeGlen) roleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/roles/{name}", f.deleteRole)
 }
 
-func (f *fakeGlen) role(name string) glen.Role {
+func (f *fakeGlen) role(name string) tex.Role {
 	r := f.roles[name]
 	members := slices.Clone(r.members)
 	slices.Sort(members)
-	return glen.Role{Name: name, Description: r.description, Members: members}
+	return tex.Role{Name: name, Description: r.description, Members: members}
 }
 
 // missingRoles is Tex's refusal of an agent naming roles the org
 // does not have, or "" when it has them all.
-func (f *fakeGlen) missingRoles(spec glen.AgentSpec) string {
+func (f *fakeGlen) missingRoles(spec tex.AgentSpec) string {
 	var missing []string
 	for _, a := range spec.AllowedMessageSenders {
 		if a != "admin" && a != "member" && f.roles[a] == nil {
@@ -53,7 +53,7 @@ func (f *fakeGlen) getRole(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *fakeGlen) putRole(w http.ResponseWriter, r *http.Request) {
-	var body glen.RoleSpec
+	var body tex.RoleSpec
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // fakes maps each fake's URL to it, and owners each real Tex's URL to
@@ -28,10 +28,10 @@ func (f *fakeGlen) memberRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /v1/members/{email}", f.deleteMember)
 }
 
-func (f *fakeGlen) member(email string) glen.Member {
+func (f *fakeGlen) member(email string) tex.Member {
 	m := f.members[email]
 	role := m.role
-	return glen.Member{Email: email, Role: &role, State: m.state}
+	return tex.Member{Email: email, Role: &role, State: m.state}
 }
 
 func (f *fakeGlen) admins() int {

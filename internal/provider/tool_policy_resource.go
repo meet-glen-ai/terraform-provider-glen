@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 var toolPolicies = []string{"auto", "approve", "never"}
@@ -26,7 +26,7 @@ type toolPolicyModel struct {
 }
 
 type toolPolicyResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -46,7 +46,7 @@ func (r *toolPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest,
 		Description: "What Tex does when any agent of the org calls one function of a tool, as the tool's page in the console sets it: auto runs it, approve holds the call until a person allows it, never refuses it. Destroying the resource puts the function back to its tool's default.",
 		Attributes: map[string]schema.Attribute{
 			"tool": schema.StringAttribute{
-				Description:   "The tool's name, as glen_tool's name. Changing it replaces the policy.",
+				Description:   "The tool's name, as tex_tool's name. Changing it replaces the policy.",
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
@@ -155,7 +155,7 @@ func (r *toolPolicyResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 	// A tool deleted first took its policies with it: 404 is nothing to do.
-	if err := r.client.PutToolPolicy(ctx, m.Tool.ValueString(), m.Function.ValueString(), nil); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.PutToolPolicy(ctx, m.Tool.ValueString(), m.Function.ValueString(), nil); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Tex refused to put "+m.Tool.ValueString()+"'s "+m.Function.ValueString()+" back to its default", glenMessage(err))
 	}
 }

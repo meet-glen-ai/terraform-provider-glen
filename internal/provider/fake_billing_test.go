@@ -4,12 +4,12 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 // defaultAutoRefill is every org's until an admin changes it, as in Tex:
 // $20 below $5, at most $200 a month.
-var defaultAutoRefill = glen.AutoRefill{On: true, BelowCents: 500, AmountCents: 2000, CapCents: 20000}
+var defaultAutoRefill = tex.AutoRefill{On: true, BelowCents: 500, AmountCents: 2000, CapCents: 20000}
 
 func (f *fakeGlen) billingRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/billing", f.getBilling)
@@ -49,6 +49,6 @@ func (f *fakeGlen) putAutoRefill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	by, at := "terraform-admin@example.com", "2026-11-23T12:00:00Z"
-	f.autoRefill = glen.AutoRefill{On: body.On, BelowCents: body.BelowCents, AmountCents: body.AmountCents, CapCents: body.CapCents, ChangedBy: &by, ChangedAt: &at}
+	f.autoRefill = tex.AutoRefill{On: body.On, BelowCents: body.BelowCents, AmountCents: body.AmountCents, CapCents: body.CapCents, ChangedBy: &by, ChangedAt: &at}
 	w.WriteHeader(http.StatusNoContent)
 }

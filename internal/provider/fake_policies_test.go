@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type policyKey struct{ server, tool string }
@@ -22,11 +22,11 @@ func (f *fakeGlen) policyRoutes(mux *http.ServeMux) {
 
 // getPolicies lists them by tool, then function, as Tex does.
 func (f *fakeGlen) getPolicies(w http.ResponseWriter, _ *http.Request) {
-	all := []glen.ToolPolicy{}
+	all := []tex.ToolPolicy{}
 	for _, p := range f.policies {
 		all = append(all, p)
 	}
-	slices.SortFunc(all, func(a, b glen.ToolPolicy) int {
+	slices.SortFunc(all, func(a, b tex.ToolPolicy) int {
 		return strings.Compare(a.Server+"\x00"+a.Tool, b.Server+"\x00"+b.Tool)
 	})
 	answer(w, all)
@@ -51,7 +51,7 @@ func (f *fakeGlen) putPolicy(w http.ResponseWriter, r *http.Request) {
 	case body.Policy == nil:
 		delete(f.policies, key)
 	case slices.Contains(toolPolicies, *body.Policy):
-		f.policies[key] = glen.ToolPolicy{Server: server, Tool: tool, Policy: *body.Policy, SetBy: "terraform-admin@example.com", SetAt: "2026-11-29T12:00:00Z"}
+		f.policies[key] = tex.ToolPolicy{Server: server, Tool: tool, Policy: *body.Policy, SetBy: "terraform-admin@example.com", SetAt: "2026-11-29T12:00:00Z"}
 	default:
 		raw, _ := json.Marshal(*body.Policy)
 		fail(w, http.StatusBadRequest, "policy "+string(raw)+" is not auto, approve or never")

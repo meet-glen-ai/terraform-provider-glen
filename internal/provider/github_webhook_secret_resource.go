@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type githubWebhookSecretModel struct {
@@ -22,7 +22,7 @@ type githubWebhookSecretModel struct {
 }
 
 type githubWebhookSecretResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -139,7 +139,7 @@ func (r *githubWebhookSecretResource) Delete(ctx context.Context, _ resource.Del
 	if !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteGitHubWebhookSecret(ctx); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteGitHubWebhookSecret(ctx); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Tex refused to remove the GitHub webhook secret", glenMessage(err))
 	}
 }

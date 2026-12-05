@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/meet-glen-ai/terraform-provider-glen/internal/glen"
+	"github.com/try-tex-ai/terraform-provider-tex/internal/tex"
 )
 
 type modelKeyModel struct {
@@ -25,7 +25,7 @@ type modelKeyModel struct {
 }
 
 type modelKeyResource struct {
-	client *glen.Client
+	client *tex.Client
 }
 
 var (
@@ -160,7 +160,7 @@ func (r *modelKeyResource) Delete(ctx context.Context, req resource.DeleteReques
 	if resp.Diagnostics.HasError() || !requireClient(r.client, &resp.Diagnostics) {
 		return
 	}
-	if err := r.client.DeleteModelKey(ctx, p.ValueString()); err != nil && !glen.IsNotFound(err) {
+	if err := r.client.DeleteModelKey(ctx, p.ValueString()); err != nil && !tex.IsNotFound(err) {
 		resp.Diagnostics.AddError("Tex refused to remove the "+p.ValueString()+" key", glenMessage(err))
 	}
 }
